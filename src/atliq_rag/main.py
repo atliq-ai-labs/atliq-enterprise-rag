@@ -217,6 +217,7 @@ def serve(host: str, port: int) -> int:
     """Run the service with Uvicorn. On Windows psycopg needs the selector event loop."""
     import uvicorn
 
+    configure_logging(app.state.settings.log_level)
     config = uvicorn.Config(app, host=host, port=port, log_config=None, access_log=False)
     server = uvicorn.Server(config)
     if sys.platform == "win32":
