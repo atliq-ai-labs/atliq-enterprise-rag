@@ -1,0 +1,25 @@
+# API key definitions for development. Copy this file, replace the keys, and point API_KEYS_FILE at the copy.
+#
+# Every key has a role (viewer, editor, admin) and the pipelines (collection names) it may use, or ["*"] for all.
+# Give exactly one of `key` (plain text: development only, a warning is logged) and `key_sha256` (the hex SHA-256
+# of the key: `printf '%s' "$KEY" | sha256sum`).
+#
+# The plain-text keys of this example:
+#   admin-bot     rag-admin-key-0001   (stored hashed below)
+#   support-app   rag-viewer-key-0003  (stored hashed below)
+#   ingest-handbook  rag-ingest-key-0002
+keys:
+  - name: admin-bot
+    key_sha256: "6e40d0cf754dd9d9871940b915744d069cdf27f606998aadb5e6c25132ad1265"
+    role: admin
+    pipelines: ["*"]
+
+  - name: ingest-handbook
+    key: rag-ingest-key-0002
+    role: editor
+    pipelines: ["handbook"]
+
+  - name: support-app
+    key_sha256: "52b4e882b4417d4f914d8bb194e883a0f1325a848786ab27bae6293e2d057f28"
+    role: viewer
+    pipelines: ["handbook", "policies"]

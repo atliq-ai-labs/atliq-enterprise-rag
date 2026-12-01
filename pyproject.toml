@@ -1,0 +1,91 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "atliq-enterprise-rag"
+version = "1.0.0"
+description = "Atliq Enterprise RAG: hybrid retrieval and cited answers over your documents, with an explorer UI, an MCP server and project export."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { file = "LICENSE" }
+authors = [{ name = "Atliq AI" }]
+dependencies = [
+  "atliq-sdk[rag,postgres,mcp,otel]==1.0.0",
+  "mcp==2.3.0",
+  "opentelemetry-sdk==1.45.2",
+  "opentelemetry-exporter-otlp==1.45.2",
+  "fastapi==0.163.1",
+  "uvicorn==0.54.0",
+  "pydantic==2.14.3",
+  "sqlalchemy[asyncio]==2.1.9",
+  "alembic==1.20.1",
+  "psycopg[binary,pool]==3.3.9",
+  "httpx==0.28.1",
+  "jinja2==3.1.6",
+  "python-multipart==0.0.34",
+  "pyyaml==6.0.3",
+  "markdown-it-py==4.3.0",
+]
+
+[project.optional-dependencies]
+docling = ["docling"]
+
+[dependency-groups]
+dev = [
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
+  "testcontainers[postgres]==4.15.0",
+  "ruff==0.17.5",
+  "mypy==2.4.1",
+  "types-PyYAML==6.0.12.20261113",
+  "types-jsonschema==4.26.0.20261006",
+  "jsonschema==4.26.0",
+]
+
+[project.scripts]
+atliq-rag = "atliq_rag.main:cli"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/atliq_rag"]
+
+[tool.uv]
+find-links = ["wheels"]
+exclude-newer = "2026-11-17T00:00:00Z"
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["src/atliq_rag/ui/static", "vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["B008", "RUF012", "E501", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B", "SIM", "RUF"]
+"examples/**" = ["B", "E402"]
+"migrations/**" = ["E402"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+packages = ["atliq_rag"]
+
+[[tool.mypy.overrides]]
+module = ["atliq.*", "testcontainers.*", "psycopg_pool.*", "pgvector.*", "fastembed.*", "markdown_it.*", "opentelemetry.*", "jsonschema.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+  "integration: needs a PostgreSQL with pgvector (Testcontainers or RAG_TEST_DATABASE_URL)",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
