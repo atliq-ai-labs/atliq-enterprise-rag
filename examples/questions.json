@@ -1,0 +1,162 @@
+[
+  {
+    "id": "q01",
+    "question": "How many days of annual leave do employees get each year?",
+    "expected_documents": [
+      "handbook.pdf"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q02",
+    "question": "How many weeks of paid parental leave does each parent receive?",
+    "expected_documents": [
+      "handbook.pdf"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q03",
+    "question": "What is the daily meal allowance for international travel?",
+    "expected_documents": [
+      "expense-policy.docx"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q04",
+    "question": "What is the nightly hotel limit in high-cost cities?",
+    "expected_documents": [
+      "expense-policy.docx"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q05",
+    "question": "How much is the home office equipment stipend for remote employees?",
+    "expected_documents": [
+      "remote-work.md"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q06",
+    "question": "How long must passwords be?",
+    "expected_documents": [
+      "it-security.html"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q07",
+    "question": "How quickly must a lost laptop be reported to the security desk?",
+    "expected_documents": [
+      "it-security.html"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q08",
+    "question": "Who is the onboarding buddy and when do new hires meet them?",
+    "expected_documents": [
+      "onboarding-checklist.docx"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q09",
+    "question": "What waterproof rating does the Summit Shell Jacket have?",
+    "expected_documents": [
+      "product-faq.html"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q10",
+    "question": "Who is the Director of Logistics?",
+    "expected_documents": [
+      "org-directory.xlsx"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q11",
+    "question": "When is the Ridge Duffel launch planned and who owns the launch plan?",
+    "expected_documents": [
+      "meeting-notes.txt"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q12",
+    "question": "How many days do shoppers have to return an unused item?",
+    "expected_documents": [
+      "returns-policy.pdf"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q13",
+    "question": "How long is the warranty period for manufacturing defects?",
+    "expected_documents": [
+      "warranty.md"
+    ],
+    "exact_identifier": false
+  },
+  {
+    "id": "q14",
+    "question": "What is HB-4.2?",
+    "expected_documents": [
+      "handbook.pdf"
+    ],
+    "exact_identifier": true
+  },
+  {
+    "id": "q15",
+    "question": "EXP-5.4 receipt requirement",
+    "expected_documents": [
+      "expense-policy.docx"
+    ],
+    "exact_identifier": true
+  },
+  {
+    "id": "q16",
+    "question": "What is SEC-7.1?",
+    "expected_documents": [
+      "it-security.html"
+    ],
+    "exact_identifier": true
+  },
+  {
+    "id": "q17",
+    "question": "What is part ZP-4471?",
+    "expected_documents": [
+      "parts-catalog.xlsx"
+    ],
+    "exact_identifier": true
+  },
+  {
+    "id": "q18",
+    "question": "Supplier of part BK-2290",
+    "expected_documents": [
+      "parts-catalog.xlsx"
+    ],
+    "exact_identifier": true
+  },
+  {
+    "id": "q19",
+    "question": "RET-3.2 final sale items",
+    "expected_documents": [
+      "returns-policy.pdf"
+    ],
+    "exact_identifier": true
+  },
+  {
+    "id": "q20",
+    "question": "WAR-3.4 claim requirements",
+    "expected_documents": [
+      "warranty.md"
+    ],
+    "exact_identifier": true
+  }
+]
