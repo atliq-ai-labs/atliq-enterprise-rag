@@ -17,7 +17,7 @@ import logging
 from collections.abc import AsyncIterator
 from typing import Annotated, Any, Literal, Protocol
 
-from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi import APIRouter, FastAPI, Response
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
@@ -27,6 +27,7 @@ from pydantic import Field
 from atliq_rag import __version__
 from atliq_rag.api.schemas import ErrorResponse
 from atliq_rag.core.auth import ApiKey
+from atliq_rag.api.deps import Viewer
 from atliq_rag.core.errors import ApiError, InvalidApiKey
 from atliq_rag.db import repositories as repo
 from atliq_rag.state import AppState
@@ -215,19 +216,8 @@ class _Delegate(Response):
         401: {"model": ErrorResponse, "description": "Missing or unknown API key (`INVALID_API_KEY`)."},
     },
 )
-async def mcp_endpoint(request: Request) -> Response:
+async def mcp_endpoint(key: Viewer) -> Response:
     """The Model Context Protocol, revision 2026-07-28 (2025-11-25 clients are accepted), with the same bearer
     authentication, roles and pipeline grants as the REST API. Tools: `search` (collection, query, top_k 1 to 20,
     filters, mode) and `list_collections`. A `traceparent` in `_meta` continues the caller's trace. A viewer key is enough."""
-    state: AppState = request.app.state.rag
-    credentials = request.headers.get("authorization", "")
-    scheme, _, token = credentials.partition(" ")
-    key = state.keys.authenticate(token.strip() if scheme.lower() == "bearer" else None)
-    if key is None:
-        raise InvalidApiKey()
-    from atliq_rag.telemetry.logging import request_state
-
-    holder = request_state.get()
-    if holder is not None:
-        holder["key_name"] = key.name
     return _Delegate(key)

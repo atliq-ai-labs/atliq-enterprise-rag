@@ -78,7 +78,9 @@ async def test_discover_and_modern_requests_carry_the_protocol_version_in_meta(a
     assert discover.status_code == 200, discover.text
     result = discover.json()["result"]
     assert PROTOCOL in result["supportedVersions"]
-    assert "tools" in result["capabilities"] and result["serverInfo"]["name"] == "atliq-rag"
+    assert "tools" in result["capabilities"]
+    server_info = result.get("serverInfo") or result.get("_meta", {}).get("io.modelcontextprotocol/serverInfo") or {}
+    assert server_info.get("name") == "atliq-rag", result
     listed = await api.http.post("/mcp", headers=modern("tools/list"), json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {"_meta": meta}})
     assert listed.status_code == 200, listed.text
     assert {t["name"] for t in listed.json()["result"]["tools"]} == {"search", "list_collections"}

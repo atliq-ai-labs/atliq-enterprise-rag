@@ -64,7 +64,7 @@ def _document_paths(documents: list[DocumentRow], sources: dict[str, SourceRow])
     out: dict[str, str] = {}
     for doc in sorted(documents, key=lambda d: d.id):
         source = sources.get(doc.source_id) if doc.source_id else None
-        base = _safe_path(doc.external_id or doc.title)
+        base = _safe_path(doc.external_id) if doc.external_id else _safe_path(doc.title).replace(" ", "-")
         if "." not in PurePosixPath(base).name:
             base += _EXTENSION.get(doc.content_type, "")
         path = f"{source.name}/{base}" if source else f"uploads/{base}"
