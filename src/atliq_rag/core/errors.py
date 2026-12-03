@@ -92,7 +92,9 @@ class ValidationFailed(ApiError):
     status = 422
     code = "VALIDATION_ERROR"
 
-    def __init__(self, message: str = "Request validation failed", details: list[dict[str, str]] | None = None) -> None:
+    def __init__(
+        self, message: str = "Request validation failed", details: list[dict[str, str]] | None = None
+    ) -> None:
         super().__init__(message, details=details or [])
 
     @classmethod

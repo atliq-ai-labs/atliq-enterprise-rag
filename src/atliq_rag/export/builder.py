@@ -18,7 +18,7 @@ from atliq.export import ProjectFiles, render_pipeline_project
 from sqlalchemy import select
 
 from atliq_rag.core.collection_settings import merge_settings
-from atliq_rag.core.errors import ApiError, PayloadTooLarge, ValidationFailed
+from atliq_rag.core.errors import ApiError, ValidationFailed
 from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow, DocumentRow, SourceRow
 from atliq_rag.ingest.embedder import embedder_spec
@@ -104,13 +104,29 @@ def build_spec(
         spec_sources.append(entry)
         rules.extend(dict(r) for r in source.metadata_rules)
     if include_documents and has_uploads:
-        spec_sources.append({"type": "folder", "name": "uploads", "config": {"path": "./data/uploads"}, "metadata_defaults": {}})
+        spec_sources.append(
+            {
+                "type": "folder",
+                "name": "uploads",
+                "config": {"path": "./data/uploads"},
+                "metadata_defaults": {},
+            }
+        )
     if not spec_sources:
         spec_sources.append(
-            {"type": "folder", "name": "data", "config": {"path": "./data", "exclude": ["README.md"]}, "metadata_defaults": {}}
+            {
+                "type": "folder",
+                "name": "data",
+                "config": {"path": "./data", "exclude": ["README.md"]},
+                "metadata_defaults": {},
+            }
         )
     body: dict[str, Any] = {
-        "chunker": {"type": "structure", "max_tokens": row.chunk_max_tokens, "overlap": row.chunk_overlap_tokens},
+        "chunker": {
+            "type": "structure",
+            "max_tokens": row.chunk_max_tokens,
+            "overlap": row.chunk_overlap_tokens,
+        },
         "embedder": embedder_spec(row.embedding_model),
         "index": {"type": "pgvector", "collection": row.name},
         "retriever": {
@@ -120,7 +136,11 @@ def build_spec(
             "fusion": {"type": "rrf", "k": 60},
         },
         "rerank": {"type": "none"},
-        "answer": {"model": "default", "instructions": settings["answer"]["instructions"], "citations": "numbered"},
+        "answer": {
+            "model": "default",
+            "instructions": settings["answer"]["instructions"],
+            "citations": "numbered",
+        },
         "metadata_rules": rules,
         "sources": spec_sources,
     }
@@ -134,13 +154,23 @@ def build_spec(
     }
 
 
-async def _load(state: AppState, row: CollectionRow, with_queries: bool) -> tuple[list[SourceRow], list[DocumentRow], list[str]]:
+async def _load(
+    state: AppState, row: CollectionRow, with_queries: bool
+) -> tuple[list[SourceRow], list[DocumentRow], list[str]]:
     async with state.db.session() as session:
-        sources = list((await session.execute(select(SourceRow).where(SourceRow.collection_id == row.id).order_by(SourceRow.name))).scalars())
+        sources = list(
+            (
+                await session.execute(
+                    select(SourceRow).where(SourceRow.collection_id == row.id).order_by(SourceRow.name)
+                )
+            ).scalars()
+        )
         documents = list(
             (
                 await session.execute(
-                    select(DocumentRow).where(DocumentRow.collection_id == row.id, DocumentRow.status == "ready").order_by(DocumentRow.id)
+                    select(DocumentRow)
+                    .where(DocumentRow.collection_id == row.id, DocumentRow.status == "ready")
+                    .order_by(DocumentRow.id)
                 )
             ).scalars()
         )
@@ -149,7 +179,12 @@ async def _load(state: AppState, row: CollectionRow, with_queries: bool) -> tupl
 
 
 async def _build(
-    state: AppState, row: CollectionRow, *, include_documents: bool, include_queries: bool, read_documents: bool
+    state: AppState,
+    row: CollectionRow,
+    *,
+    include_documents: bool,
+    include_queries: bool,
+    read_documents: bool,
 ) -> ExportArchive:
     sources, documents, queries = await _load(state, row, include_queries)
     by_id = {s.id: s for s in sources}
@@ -162,7 +197,13 @@ async def _build(
         )
     paths = _document_paths(documents, by_id) if include_documents else {}
     has_uploads = any(d.source_id is None or d.source_id not in by_id for d in documents)
-    spec = build_spec(row, sources, parser=state.settings.parser, include_documents=include_documents, has_uploads=has_uploads)
+    spec = build_spec(
+        row,
+        sources,
+        parser=state.settings.parser,
+        include_documents=include_documents,
+        has_uploads=has_uploads,
+    )
     stored: dict[str, bytes | str] = {}
     sizes: dict[str, int] = {}
     if include_documents:
@@ -179,20 +220,26 @@ async def _build(
         files = render_pipeline_project(spec, settings)
     except ConfigurationError as exc:
         raise ValidationFailed(f"The collection cannot be exported: {exc}") from exc
-    return ExportArchive(files, spec, document_count=len(stored), document_bytes=total, paths=paths, document_sizes=sizes)
+    return ExportArchive(
+        files, spec, document_count=len(stored), document_bytes=total, paths=paths, document_sizes=sizes
+    )
 
 
 async def build_export(
     state: AppState, row: CollectionRow, *, include_documents: bool = False, include_queries: bool = False
 ) -> ExportArchive:
     """The project for ``row``. Raises 413 ``EXPORT_TOO_LARGE`` when the documents exceed ``EXPORT_MAX_DOCUMENT_MB``."""
-    return await _build(state, row, include_documents=include_documents, include_queries=include_queries, read_documents=True)
+    return await _build(
+        state, row, include_documents=include_documents, include_queries=include_queries, read_documents=True
+    )
 
 
 async def preview_export(
     state: AppState, row: CollectionRow, *, include_documents: bool = False, include_queries: bool = False
 ) -> list[tuple[str, int]]:
     """The files an export would contain, with sizes (documents are listed by their stored size)."""
-    archive = await _build(state, row, include_documents=include_documents, include_queries=include_queries, read_documents=False)
+    archive = await _build(
+        state, row, include_documents=include_documents, include_queries=include_queries, read_documents=False
+    )
     stored = {PurePosixPath("data", path).as_posix(): size for path, size in archive.document_sizes.items()}
     return [(path, stored.get(path, len(archive.files[path]))) for path in archive.files.paths()]

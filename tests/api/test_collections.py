@@ -14,7 +14,10 @@ async def test_create_get_list_and_delete(api: Api) -> None:
     assert created["id"].startswith("col_")
     assert created["embedding_model"] == "hash" and created["embedding_dim"] == 384
     assert created["chunk_max_tokens"] == 480 and created["chunk_overlap_tokens"] == 64
-    assert created["settings"] == {"retrieval": {"mode": "hybrid", "top_k": 8}, "answer": {"model": "default", "instructions": ""}}
+    assert created["settings"] == {
+        "retrieval": {"mode": "hybrid", "top_k": 8},
+        "answer": {"model": "default", "instructions": ""},
+    }
     assert created["documents"] == 0 and created["chunks"] == 0
     assert created["created_at"].endswith("Z")
 
@@ -46,12 +49,16 @@ async def test_names_are_unique_and_validated(api: Api) -> None:
 
 
 async def test_chunk_settings_are_validated(api: Api) -> None:
-    ok = await api.post("/v1/collections", json={"name": "limit", "chunk_max_tokens": 480, "chunk_overlap_tokens": 0})
+    ok = await api.post(
+        "/v1/collections", json={"name": "limit", "chunk_max_tokens": 480, "chunk_overlap_tokens": 0}
+    )
     assert ok.status_code == 201
     too_big = await api.post("/v1/collections", json={"name": "big", "chunk_max_tokens": 481})
     assert too_big.status_code == 422
     assert too_big.json()["error"]["details"][0]["field"] == "chunk_max_tokens"
-    overlap = await api.post("/v1/collections", json={"name": "overlap", "chunk_max_tokens": 100, "chunk_overlap_tokens": 100})
+    overlap = await api.post(
+        "/v1/collections", json={"name": "overlap", "chunk_max_tokens": 100, "chunk_overlap_tokens": 100}
+    )
     assert overlap.status_code == 422
     assert overlap.json()["error"]["details"][0]["field"] == "chunk_overlap_tokens"
 
@@ -59,7 +66,12 @@ async def test_chunk_settings_are_validated(api: Api) -> None:
 async def test_settings_are_validated_and_merged(api: Api) -> None:
     created = await api.create_collection("docs", settings={"retrieval": {"top_k": 3}})
     assert created["settings"]["retrieval"] == {"mode": "hybrid", "top_k": 3}
-    for bad in ({"retrieval": {"top_k": 51}}, {"retrieval": {"mode": "fuzzy"}}, {"colour": {}}, {"answer": {"model": ""}}):
+    for bad in (
+        {"retrieval": {"top_k": 51}},
+        {"retrieval": {"mode": "fuzzy"}},
+        {"colour": {}},
+        {"answer": {"model": ""}},
+    ):
         response = await api.post("/v1/collections", json={"name": "bad", "settings": bad})
         assert response.status_code == 422, bad
 
@@ -68,7 +80,10 @@ async def test_patch_changes_description_and_settings(api: Api) -> None:
     created = await api.create_collection("docs")
     patched = await api.patch(
         f"/v1/collections/{created['id']}",
-        json={"description": "New", "settings": {"retrieval": {"mode": "keyword"}, "answer": {"instructions": "Be brief."}}},
+        json={
+            "description": "New",
+            "settings": {"retrieval": {"mode": "keyword"}, "answer": {"instructions": "Be brief."}},
+        },
     )
     assert patched.status_code == 200
     body = patched.json()
@@ -94,7 +109,9 @@ async def test_retrieval_defaults_apply_to_a_query_that_omits_them(api: Api) -> 
     await api.ingest("docs", "handbook.pdf")
     first = (await api.query("docs", "annual leave days")).json()
     assert first["mode"] == "vector" and len(first["results"]) == 2
-    await api.patch(f"/v1/collections/{created['id']}", json={"settings": {"retrieval": {"mode": "keyword", "top_k": 1}}})
+    await api.patch(
+        f"/v1/collections/{created['id']}", json={"settings": {"retrieval": {"mode": "keyword", "top_k": 1}}}
+    )
     second = (await api.query("docs", "annual leave days")).json()
     assert second["mode"] == "keyword" and len(second["results"]) == 1
     override = (await api.query("docs", "annual leave days", mode="hybrid", top_k=4)).json()

@@ -28,7 +28,14 @@ from atliq_rag.state import AppState
 from atliq_rag.ui import admin, labs, pipeline_tabs
 from atliq_rag.ui.common import Protected, State, load_pipeline, login_redirect
 from atliq_rag.ui.render import UI_DIR, fragment, page, toast_header
-from atliq_rag.ui.session import COOKIE, LIFETIME_SECONDS, LoginRequired, check_credentials, issue_cookie, read_cookie
+from atliq_rag.ui.session import (
+    COOKIE,
+    LIFETIME_SECONDS,
+    LoginRequired,
+    check_credentials,
+    issue_cookie,
+    read_cookie,
+)
 from atliq_rag.ui.snippets import STAGES, snippet_for
 
 __all__ = ["mount_ui"]
@@ -103,7 +110,9 @@ async def pipelines(request: Request, state: State) -> Response:
         rows = await repo.list_collections(session, UI_KEY, 200)
         counts = await repo.collection_counts(session, [r.id for r in rows])
         today = await repo.usage_today(session, UI_KEY)
-    items = [{"row": r, "documents": counts[r.id][0], "chunks": counts[r.id][1]} for r in rows]
+    items: list[dict[str, Any]] = [
+        {"row": r, "documents": counts[r.id][0], "chunks": counts[r.id][1]} for r in rows
+    ]
     stats = {
         "pipelines": len(items),
         "documents": sum(i["documents"] for i in items),
@@ -181,10 +190,24 @@ async def create_pipeline(
         )
         created = await api_collections.create_collection(body, state, UI_KEY)
     except ValidationFailed as exc:
-        return fragment(request, "partials/new_pipeline_form.html", status_code=422, form=form, errors=_errors(exc), limit=EMBEDDING_INPUT_LIMIT)
+        return fragment(
+            request,
+            "partials/new_pipeline_form.html",
+            status_code=422,
+            form=form,
+            errors=_errors(exc),
+            limit=EMBEDDING_INPUT_LIMIT,
+        )
     except ApiError as exc:
         errors = {"name": exc.message} if exc.code == "COLLECTION_EXISTS" else {"form": exc.message}
-        return fragment(request, "partials/new_pipeline_form.html", status_code=exc.status, form=form, errors=errors, limit=EMBEDDING_INPUT_LIMIT)
+        return fragment(
+            request,
+            "partials/new_pipeline_form.html",
+            status_code=exc.status,
+            form=form,
+            errors=errors,
+            limit=EMBEDDING_INPUT_LIMIT,
+        )
     return Response(status_code=204, headers={"HX-Location": _location(f"/ui/pipelines/{created.id}")})
 
 
@@ -216,7 +239,9 @@ async def pipeline_detail(request: Request, state: State, ref: str, tab: str = "
     tab = tab if tab in ("documents", "sources", "jobs") else "documents"
     context = await detail_context(state, row)
     panel = await pipeline_tabs.render_tab(request, state, row, tab, context)
-    return page(request, "pipeline.html", title=row.name, active="pipelines", tab=tab, tab_html=panel, **context)
+    return page(
+        request, "pipeline.html", title=row.name, active="pipelines", tab=tab, tab_html=panel, **context
+    )
 
 
 @router.delete("/pipelines/{ref}")
@@ -225,7 +250,10 @@ async def delete_pipeline(state: State, ref: str, confirm: Annotated[str, Form()
     if confirm != row.name:
         raise ValidationFailed.field("confirm", f"Type {row.name} to confirm")
     await api_collections.delete_collection(row.id, state, UI_KEY)
-    return Response(status_code=204, headers={"HX-Location": _location("/ui/pipelines"), **toast_header(f"Deleted {row.name}.")})
+    return Response(
+        status_code=204,
+        headers={"HX-Location": _location("/ui/pipelines"), **toast_header(f"Deleted {row.name}.")},
+    )
 
 
 # ---------------------------------------------------------------------------------------------- stages
@@ -295,8 +323,12 @@ async def update_settings(
             patch = {"retrieval": {"mode": values["mode"], "top_k": int(values["top_k"])}}
         except ValueError:
             return fragment(
-                request, "partials/stage_panel.html", status_code=422,
-                **await stage_context(request, state, row, stage, values=values, errors={"top_k": "Enter a whole number"}),
+                request,
+                "partials/stage_panel.html",
+                status_code=422,
+                **await stage_context(
+                    request, state, row, stage, values=values, errors={"top_k": "Enter a whole number"}
+                ),
             )
     elif stage == "answer":
         values = {
@@ -308,16 +340,29 @@ async def update_settings(
     else:
         raise ValidationFailed.field("stage", "Only the Retrieve and Answer settings can be changed")
     try:
-        updated = await api_collections.update_collection(row.id, CollectionPatch(settings=patch), state, UI_KEY)
+        updated = await api_collections.update_collection(
+            row.id, CollectionPatch(settings=patch), state, UI_KEY
+        )
     except ValidationFailed as exc:
         return fragment(
-            request, "partials/stage_panel.html", status_code=422,
+            request,
+            "partials/stage_panel.html",
+            status_code=422,
             **await stage_context(request, state, row, stage, values=values, errors=_errors(exc)),
         )
     fresh = await load_pipeline(state, updated.id)
-    undo = {"method": "PATCH", "url": f"/ui/pipelines/{row.id}/settings/{stage}", "values": undo_values, "target": "#stage-panel"}
+    undo = {
+        "method": "PATCH",
+        "url": f"/ui/pipelines/{row.id}/settings/{stage}",
+        "values": undo_values,
+        "target": "#stage-panel",
+    }
     label = "Retrieval" if stage == "retrieve" else "Answer"
-    toast = toast_header(f"Restored the previous {label.lower()} settings.") if x_undo else toast_header(f"{label} settings saved.", "info", undo=undo)
+    toast = (
+        toast_header(f"Restored the previous {label.lower()} settings.")
+        if x_undo
+        else toast_header(f"{label} settings saved.", "info", undo=undo)
+    )
     return fragment(
         request,
         "partials/stage_panel.html",
@@ -335,31 +380,50 @@ async def run_ingestion(request: Request, state: State, ref: str) -> Response:
     async with state.db.session() as session:
         sources = await repo.list_sources(session, row.id, 100)
         jobs = [
-            await repo.create_job(session, collection_id=row.id, kind="source_sync", created_by=UI_KEY.name, source_id=s.id)
+            await repo.create_job(
+                session, collection_id=row.id, kind="source_sync", created_by=UI_KEY.name, source_id=s.id
+            )
             for s in sources[:100]
         ]
     state.worker.wake()
-    message = f"Queued {len(jobs)} sync job{'s' if len(jobs) != 1 else ''}." if jobs else "This pipeline has no sources to sync. Add one, or upload documents."
+    message = (
+        f"Queued {len(jobs)} sync job{'s' if len(jobs) != 1 else ''}."
+        if jobs
+        else "This pipeline has no sources to sync. Add one, or upload documents."
+    )
     context = {**await detail_context(state, row), **await pipeline_tabs.jobs_context(state, row)}
-    return fragment(request, "partials/tab_jobs.html", headers=toast_header(message, "info" if jobs else "note"), **context)
+    return fragment(
+        request,
+        "partials/tab_jobs.html",
+        headers=toast_header(message, "info" if jobs else "note"),
+        **context,
+    )
 
 
 @router.get("/pipelines/{ref}/export", response_class=HTMLResponse)
 async def export_dialog(request: Request, state: State, ref: str) -> Response:
     row = await load_pipeline(state, ref)
-    return fragment(request, "partials/export_dialog.html", row=row, **await _export_files(state, row, False, False))
+    return fragment(
+        request, "partials/export_dialog.html", row=row, **await _export_files(state, row, False, False)
+    )
 
 
 @router.get("/pipelines/{ref}/export/files", response_class=HTMLResponse)
 async def export_files(
-    request: Request, state: State, ref: str, include_documents: Annotated[str | None, Query()] = None, include_queries: Annotated[str | None, Query()] = None
+    request: Request,
+    state: State,
+    ref: str,
+    include_documents: Annotated[str | None, Query()] = None,
+    include_queries: Annotated[str | None, Query()] = None,
 ) -> Response:
     row = await load_pipeline(state, ref)
     context = await _export_files(state, row, bool(include_documents), bool(include_queries))
     return fragment(request, "partials/export_files.html", row=row, **context)
 
 
-async def _export_files(state: AppState, row: CollectionRow, documents: bool, queries: bool) -> dict[str, Any]:
+async def _export_files(
+    state: AppState, row: CollectionRow, documents: bool, queries: bool
+) -> dict[str, Any]:
     try:
         files = await preview_export(state, row, include_documents=documents, include_queries=queries)
     except ExportTooLarge as exc:
@@ -371,10 +435,15 @@ async def _export_files(state: AppState, row: CollectionRow, documents: bool, qu
 
 @router.get("/pipelines/{ref}/export.zip")
 async def export_zip(
-    state: State, ref: str, include_documents: Annotated[str | None, Query()] = None, include_queries: Annotated[str | None, Query()] = None
+    state: State,
+    ref: str,
+    include_documents: Annotated[str | None, Query()] = None,
+    include_queries: Annotated[str | None, Query()] = None,
 ) -> Response:
     row = await load_pipeline(state, ref)
-    archive = await build_export(state, row, include_documents=bool(include_documents), include_queries=bool(include_queries))
+    archive = await build_export(
+        state, row, include_documents=bool(include_documents), include_queries=bool(include_queries)
+    )
     return Response(
         archive.zip_bytes,
         media_type="application/zip",
@@ -390,4 +459,3 @@ def mount_ui(app: FastAPI) -> None:
     for module_router in (pipeline_tabs.router, labs.router, admin.router, router, public):
         app.include_router(module_router)
     app.add_exception_handler(LoginRequired, login_redirect)  # type: ignore[arg-type]
-

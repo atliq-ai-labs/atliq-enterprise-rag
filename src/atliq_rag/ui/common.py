@@ -47,7 +47,9 @@ async def load_pipeline(state: AppState, ref: str) -> CollectionRow:
 
 def login_redirect(request: Request, exc: LoginRequired) -> Response:
     target = "/ui/login"
-    fragment_request = request.headers.get("hx-request") == "true" and request.headers.get("hx-boosted") != "true"
+    fragment_request = (
+        request.headers.get("hx-request") == "true" and request.headers.get("hx-boosted") != "true"
+    )
     if request.method == "GET" and request.url.path != "/ui" and not fragment_request:
         target += "?next=" + request.url.path.replace("&", "")
     if request.headers.get("hx-request") == "true":

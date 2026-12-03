@@ -24,7 +24,9 @@ class Database:
 
     def __init__(self, sqlalchemy_url: str, dsn: str, pool_size: int = 8) -> None:
         self.dsn = dsn
-        self.engine: AsyncEngine = create_async_engine(sqlalchemy_url, pool_size=pool_size, max_overflow=4, pool_pre_ping=True)
+        self.engine: AsyncEngine = create_async_engine(
+            sqlalchemy_url, pool_size=pool_size, max_overflow=4, pool_pre_ping=True
+        )
         self.sessions = async_sessionmaker(self.engine, expire_on_commit=False)
         self._pool_size = pool_size
         self._pool: Any = None

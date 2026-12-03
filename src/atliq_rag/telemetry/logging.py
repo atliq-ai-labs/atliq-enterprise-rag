@@ -16,7 +16,9 @@ from typing import Any
 __all__ = ["JsonFormatter", "configure_logging", "current_request_id", "request_state"]
 
 #: a mutable record of the request being served: the middleware creates it, authentication fills in the key name
-request_state: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar("atliq_rag_request", default=None)
+request_state: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar(
+    "atliq_rag_request", default=None
+)
 
 _RESERVED = set(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {"message", "asctime", "taskName"}
 _REQUEST_FIELDS = ("request_id", "method", "path", "status", "duration_ms", "key_name")

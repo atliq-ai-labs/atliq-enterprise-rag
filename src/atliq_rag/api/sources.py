@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Response
 from sqlalchemy.exc import IntegrityError
@@ -21,10 +21,16 @@ __all__ = ["router"]
 
 router = APIRouter(prefix="/v1/collections/{collection}/sources", tags=["sources"])
 
-_COMMON = {
+_COMMON: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "Missing or unknown API key (`INVALID_API_KEY`)."},
-    403: {"model": ErrorResponse, "description": "The key's role does not allow the operation (`FORBIDDEN`)."},
-    404: {"model": ErrorResponse, "description": "No such collection or source (`COLLECTION_NOT_FOUND`, `SOURCE_NOT_FOUND`)."},
+    403: {
+        "model": ErrorResponse,
+        "description": "The key's role does not allow the operation (`FORBIDDEN`).",
+    },
+    404: {
+        "model": ErrorResponse,
+        "description": "No such collection or source (`COLLECTION_NOT_FOUND`, `SOURCE_NOT_FOUND`).",
+    },
 }
 
 
@@ -41,14 +47,20 @@ async def _source(state: AppState, collection_id: str, source_id: str) -> Source
     summary="Create a source",
     status_code=201,
     response_model=SourceOut,
-    responses={**_COMMON, 409: {"model": ErrorResponse, "description": "The name is taken (`SOURCE_EXISTS`)."}, 422: {"model": ErrorResponse}},
+    responses={
+        **_COMMON,
+        409: {"model": ErrorResponse, "description": "The name is taken (`SOURCE_EXISTS`)."},
+        422: {"model": ErrorResponse},
+    },
 )
 async def create_source(collection: str, body: SourceCreate, state: State, key: Editor) -> SourceOut:
     """Defines where documents come from: a `folder` under `/data` or a `crawl` of a site. `metadata_defaults` apply to every
     document and `metadata_rules` are evaluated against each item's path (`$1` refers to a capture group)."""
     row = await load_collection(state, key, collection)
     if not NAME_PATTERN.match(body.name):
-        raise ValidationFailed.field("name", "The name holds letters, digits, '_' and '-' (at most 40 characters)")
+        raise ValidationFailed.field(
+            "name", "The name holds letters, digits, '_' and '-' (at most 40 characters)"
+        )
     config = validate_source_config(body.type, body.config, state.settings.data_dir)
     rules = validate_rules(body.metadata_rules)
     defaults = validate_defaults(body.metadata_defaults)
@@ -65,7 +77,9 @@ async def create_source(collection: str, body: SourceCreate, state: State, key: 
                 delete_missing=body.delete_missing,
             )
     except IntegrityError as exc:
-        raise Conflict(f"A source named '{body.name}' already exists in this collection", code="SOURCE_EXISTS") from exc
+        raise Conflict(
+            f"A source named '{body.name}' already exists in this collection", code="SOURCE_EXISTS"
+        ) from exc
     return SourceOut.of(created)
 
 
@@ -97,14 +111,17 @@ async def delete_source(collection: str, source: str, state: State, key: Editor)
     return Response(status_code=204)
 
 
-@router.post("/{source}/sync", summary="Sync a source", status_code=202, response_model=JobOut, responses=_COMMON)
+@router.post(
+    "/{source}/sync", summary="Sync a source", status_code=202, response_model=JobOut, responses=_COMMON
+)
 async def sync_source(collection: str, source: str, state: State, key: Editor) -> JobOut:
     """Queues a `source_sync` job: new and changed items are ingested, unchanged ones skipped, and with `delete_missing` the
     documents the sync did not see are deleted."""
     row = await load_collection(state, key, collection)
     found = await _source(state, row.id, source)
     async with state.db.session() as session:
-        job = await repo.create_job(session, collection_id=row.id, kind="source_sync", created_by=key.name, source_id=found.id)
+        job = await repo.create_job(
+            session, collection_id=row.id, kind="source_sync", created_by=key.name, source_id=found.id
+        )
     state.worker.wake()
     return JobOut.of(job)
-

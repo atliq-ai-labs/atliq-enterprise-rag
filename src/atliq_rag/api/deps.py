@@ -35,7 +35,9 @@ def get_state(request: Request) -> AppState:
 State = Annotated[AppState, Depends(get_state)]
 
 
-_bearer = HTTPBearer(auto_error=False, description="An API key from the key file: `Authorization: Bearer <key>`.")
+_bearer = HTTPBearer(
+    auto_error=False, description="An API key from the key file: `Authorization: Bearer <key>`."
+)
 
 
 async def authenticated(
@@ -54,7 +56,9 @@ async def authenticated(
     return key
 
 
-def require(role: str, *, all_pipelines: bool = False, action: str = "this operation") -> Callable[..., Awaitable[ApiKey]]:
+def require(
+    role: str, *, all_pipelines: bool = False, action: str = "this operation"
+) -> Callable[..., Awaitable[ApiKey]]:
     """A dependency that authenticates and then checks the role (and, for some operations, the grant ``*``)."""
 
     async def dependency(key: Annotated[ApiKey, Depends(authenticated)]) -> ApiKey:

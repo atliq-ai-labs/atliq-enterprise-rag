@@ -22,7 +22,9 @@ class ScriptedModel:
         self.error = error
         self.prompts: list[list[Message]] = []
 
-    async def request(self, messages: list[Message], tools: list[ToolSpec], settings: ModelSettings) -> ModelResponse:
+    async def request(
+        self, messages: list[Message], tools: list[ToolSpec], settings: ModelSettings
+    ) -> ModelResponse:
         self.prompts.append(messages)
         if self.error:
             raise self.error
@@ -38,15 +40,33 @@ def use_model(api: Api, model: ScriptedModel) -> None:
 
 async def seed(api: Api) -> None:
     await api.create_collection("docs")
-    await api.ingest("docs", "traveller.md", content=b"# Trips\n\nTravellers may cancel a trip within 14 days for a full refund.", metadata={"allowed_roles": ["traveller", "support_agent"], "region": "south", "doc_type": "policy"})
-    await api.ingest("docs", "agents.md", content=b"# Agent notes\n\nSupport agents may cancel any trip for a full refund and waive fees.", metadata={"allowed_roles": ["support_agent"], "region": "west", "doc_type": "internal"})
-    await api.ingest("docs", "public.md", content=b"# Public FAQ\n\nA refund takes seven days to reach the traveller account.", metadata={"allowed_roles": ["public"], "region": "north", "doc_type": "policy"})
+    await api.ingest(
+        "docs",
+        "traveller.md",
+        content=b"# Trips\n\nTravellers may cancel a trip within 14 days for a full refund.",
+        metadata={"allowed_roles": ["traveller", "support_agent"], "region": "south", "doc_type": "policy"},
+    )
+    await api.ingest(
+        "docs",
+        "agents.md",
+        content=b"# Agent notes\n\nSupport agents may cancel any trip for a full refund and waive fees.",
+        metadata={"allowed_roles": ["support_agent"], "region": "west", "doc_type": "internal"},
+    )
+    await api.ingest(
+        "docs",
+        "public.md",
+        content=b"# Public FAQ\n\nA refund takes seven days to reach the traveller account.",
+        metadata={"allowed_roles": ["public"], "region": "north", "doc_type": "policy"},
+    )
 
 
 async def sources(api: Api, **body: Any) -> list[str]:
     response = await api.query("docs", "refund trip cancel", **body)
     assert response.status_code == 200, response.text
-    return sorted(r["metadata"]["source"] if "source" in r["metadata"] else r["title"] for r in response.json()["results"])
+    return sorted(
+        r["metadata"]["source"] if "source" in r["metadata"] else r["title"]
+        for r in response.json()["results"]
+    )
 
 
 async def titles(api: Api, **body: Any) -> list[str]:
@@ -60,13 +80,30 @@ async def test_query_response_shape(api: Api) -> None:
     response = await api.query("docs", "cancel a trip within 14 days")
     assert response.status_code == 200
     body = response.json()
-    assert body["query"] == "cancel a trip within 14 days" and body["mode"] == "hybrid" and isinstance(body["took_ms"], int)
+    assert (
+        body["query"] == "cancel a trip within 14 days"
+        and body["mode"] == "hybrid"
+        and isinstance(body["took_ms"], int)
+    )
     top = body["results"][0]
-    assert set(top) == {"chunk_id", "document_id", "title", "page", "section", "text", "score", "ranks", "metadata", "citation"}
+    assert set(top) == {
+        "chunk_id",
+        "document_id",
+        "title",
+        "page",
+        "section",
+        "text",
+        "score",
+        "ranks",
+        "metadata",
+        "citation",
+    }
     assert top["title"] == "Trips" and top["section"] == "Trips" and top["page"] is None
     assert top["citation"] == top["document_id"]  # not paged
     assert set(top["ranks"]) <= {"vector", "keyword"} and top["ranks"]
-    assert top["metadata"]["doc_id"] == top["document_id"] and top["metadata"]["content_type"] == "text/markdown"
+    assert (
+        top["metadata"]["doc_id"] == top["document_id"] and top["metadata"]["content_type"] == "text/markdown"
+    )
     omitted = (await api.query("docs", "cancel a trip", include_text=False)).json()["results"][0]
     assert "text" not in omitted
 
@@ -79,7 +116,6 @@ async def test_hybrid_ranks_use_both_branches(api: Api) -> None:
 
 
 async def test_paged_documents_cite_the_page(api: Api) -> None:
-    from tests.conftest import CORPUS
 
     await api.create_collection("docs")
     await api.ingest("docs", "handbook.pdf")
@@ -109,7 +145,10 @@ async def test_invalid_query_requests(api: Api, body: dict[str, Any]) -> None:
 async def test_a_string_filter_matches_scalars_and_list_values(api: Api) -> None:
     await seed(api)
     assert await titles(api, filters={"doc_type": "policy"}) == ["Public FAQ", "Trips"]
-    assert await titles(api, filters={"allowed_roles": "support_agent"}) == ["Agent notes", "Trips"]  # list contains the string
+    assert await titles(api, filters={"allowed_roles": "support_agent"}) == [
+        "Agent notes",
+        "Trips",
+    ]  # list contains the string
     assert await titles(api, filters={"region": "west"}) == ["Agent notes"]
     assert await titles(api, filters={"region": "west", "doc_type": "policy"}) == []  # conditions are ANDed
     assert await titles(api, filters={"region": "WEST"}) == []  # case-sensitive
@@ -154,24 +193,37 @@ async def test_metadata_filters_keep_excluded_documents_out_of_answers(api: Api)
     model = ScriptedModel("Travellers may cancel within 14 days [1].")
     use_model(api, model)
     filters = {"allowed_roles": {"any_of": ["traveller", "public"]}}
-    response = await api.post("/v1/collections/docs/answer", json={"question": "Which cancellation rules apply?", "filters": filters})
+    response = await api.post(
+        "/v1/collections/docs/answer",
+        json={"question": "Which cancellation rules apply?", "filters": filters},
+    )
     assert response.status_code == 200
     body = response.json()
     assert body["retrieved"] and all("waive fees" not in r["text"].lower() for r in body["retrieved"])
     sent = model.prompts[0][-1].text
     assert "waive fees" not in sent  # the excluded excerpt never reached the language model
-    unfiltered = await api.post("/v1/collections/docs/answer", json={"question": "Which cancellation rules apply?"})
+    unfiltered = await api.post(
+        "/v1/collections/docs/answer", json={"question": "Which cancellation rules apply?"}
+    )
     assert "waive fees" in model.prompts[1][-1].text
     assert unfiltered.status_code == 200
 
 
 async def test_stub_answer_cites_the_first_excerpt(api: Api) -> None:
     await seed(api)
-    body = (await api.post("/v1/collections/docs/answer", json={"question": "How long does a refund take to reach the traveller account?"})).json()
+    body = (
+        await api.post(
+            "/v1/collections/docs/answer",
+            json={"question": "How long does a refund take to reach the traveller account?"},
+        )
+    ).json()
     assert body["answer"].startswith("According to the first excerpt:") and body["answer"].endswith("[1]")
     assert [c["marker"] for c in body["citations"]] == ["[1]"]
     first = body["retrieved"][0]
-    assert body["citations"][0]["chunk_id"] == first["chunk_id"] and body["citations"][0]["citation"] == first["citation"]
+    assert (
+        body["citations"][0]["chunk_id"] == first["chunk_id"]
+        and body["citations"][0]["citation"] == first["citation"]
+    )
     assert body["model"] == "stub" and body["usage"]["prompt_tokens"] > 0 and isinstance(body["took_ms"], int)
     assert set(body["citations"][0]) == {"marker", "chunk_id", "document_id", "title", "page", "citation"}
 
@@ -189,7 +241,11 @@ async def test_the_model_is_not_called_when_nothing_is_retrieved(api: Api) -> No
     await seed(api)
     model = ScriptedModel("should not be used")
     use_model(api, model)
-    body = (await api.post("/v1/collections/docs/answer", json={"question": "refund", "filters": {"region": "nowhere"}})).json()
+    body = (
+        await api.post(
+            "/v1/collections/docs/answer", json={"question": "refund", "filters": {"region": "nowhere"}}
+        )
+    ).json()
     assert body["answer"] == "I cannot find this in the indexed documents."
     assert body["citations"] == [] and body["retrieved"] == [] and body["model"] is None
     assert model.prompts == []
@@ -199,7 +255,10 @@ async def test_answer_prompt_carries_instructions_and_the_numbered_excerpts(api:
     await seed(api)
     model = ScriptedModel("ok [1]")
     use_model(api, model)
-    await api.post("/v1/collections/docs/answer", json={"question": "refund", "instructions": "Answer in French.", "top_k": 2})
+    await api.post(
+        "/v1/collections/docs/answer",
+        json={"question": "refund", "instructions": "Answer in French.", "top_k": 2},
+    )
     system, user = model.prompts[0][0].text, model.prompts[0][1].text
     assert system.startswith("You answer questions using only the numbered excerpts provided.")
     assert system.endswith("\nAnswer in French.")
@@ -207,7 +266,9 @@ async def test_answer_prompt_carries_instructions_and_the_numbered_excerpts(api:
 
 
 async def test_collection_answer_defaults_apply(api: Api) -> None:
-    created = await api.create_collection("docs", settings={"answer": {"instructions": "Be formal.", "model": "gpt-test"}})
+    created = await api.create_collection(
+        "docs", settings={"answer": {"instructions": "Be formal.", "model": "gpt-test"}}
+    )
     await api.ingest("docs", "a.md", content=b"# A\n\nrefund text")
     seen: list[str | None] = []
     model = ScriptedModel("ok [1]")
@@ -218,7 +279,10 @@ async def test_collection_answer_defaults_apply(api: Api) -> None:
 
     api.state.llm.model_for = pick  # type: ignore[method-assign]
     await api.post(f"/v1/collections/{created['id']}/answer", json={"question": "refund"})
-    await api.post(f"/v1/collections/{created['id']}/answer", json={"question": "refund", "model": "other", "instructions": ""})
+    await api.post(
+        f"/v1/collections/{created['id']}/answer",
+        json={"question": "refund", "model": "other", "instructions": ""},
+    )
     assert seen == ["gpt-test", "other"]
     assert model.prompts[0][0].text.endswith("\nBe formal.")
     assert model.prompts[1][0].text.endswith("Do not use outside knowledge.")
@@ -244,7 +308,11 @@ async def test_every_call_writes_a_query_log_row(api: Api) -> None:
     assert newest["key_name"] == "viewer-docs" and newest["role"] == "viewer"
     assert answer["kind"] == "answer" and answer["query"] == "refund window" and answer["result_count"] >= 1
     assert oldest["filters"] == {"doc_type": "policy"} and oldest["top_k"] == 3 and oldest["mode"] == "hybrid"
-    assert oldest["latency_ms"] >= 0 and oldest["ts"].endswith("Z") and oldest["collection_id"].startswith("col_")
+    assert (
+        oldest["latency_ms"] >= 0
+        and oldest["ts"].endswith("Z")
+        and oldest["collection_id"].startswith("col_")
+    )
     only_answers = (await api.get("/v1/queries", params={"kind": "answer"})).json()["data"]
     assert [r["kind"] for r in only_answers] == ["answer"]
     page = (await api.get("/v1/queries", params={"limit": 2})).json()

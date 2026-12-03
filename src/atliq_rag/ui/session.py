@@ -68,7 +68,9 @@ def read_cookie(settings: Settings, cookie: str | None, now: float | None = None
     if not hmac.compare_digest(signature, _sign(settings.session_key, payload)):
         return None
     try:
-        user, _, expires = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)).decode().rpartition("|")
+        user, _, expires = (
+            base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)).decode().rpartition("|")
+        )
         expires_at = int(expires)
     except (ValueError, UnicodeDecodeError):
         return None
@@ -104,6 +106,8 @@ async def csrf_protect(request: Request, session: UiSession) -> Session:
         if not hmac.compare_digest(supplied, session.csrf):
             raise Forbidden("The form has expired: reload the page and try again", required_role="admin")
         origin = request.headers.get("origin")
-        if origin and urlsplit(origin).netloc != request.headers.get("host", urlsplit(str(request.url)).netloc):
+        if origin and urlsplit(origin).netloc != request.headers.get(
+            "host", urlsplit(str(request.url)).netloc
+        ):
             raise Forbidden("Cross-origin requests are not allowed", required_role="admin")
     return session

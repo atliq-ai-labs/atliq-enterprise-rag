@@ -43,7 +43,9 @@ def by_name(finished: tuple[ReadableSpan, ...], prefix: str) -> list[ReadableSpa
     return [s for s in finished if s.name.startswith(prefix)]
 
 
-async def test_a_query_produces_a_retrieval_span_with_the_documented_attributes(api: Api, spans: InMemorySpanExporter) -> None:
+async def test_a_query_produces_a_retrieval_span_with_the_documented_attributes(
+    api: Api, spans: InMemorySpanExporter
+) -> None:
     created = await api.create_collection("docs")
     await api.ingest("docs", "w.md", content=b"# W\n\nwarranty claims need proof of purchase")
     spans.clear()
@@ -97,7 +99,9 @@ async def test_an_incoming_traceparent_is_continued(api: Api, spans: InMemorySpa
     await api.ingest("docs", "w.md", content=b"# W\n\nwarranty claims need proof of purchase")
     spans.clear()
     await api.post(
-        "/v1/collections/docs/query", json={"query": "proof of purchase"}, headers={"traceparent": f"00-{TRACE_ID}-{PARENT_ID}-01"}
+        "/v1/collections/docs/query",
+        json={"query": "proof of purchase"},
+        headers={"traceparent": f"00-{TRACE_ID}-{PARENT_ID}-01"},
     )
     (retrieval,) = by_name(spans.get_finished_spans(), "retrieval ")
     assert format(retrieval.context.trace_id, "032x") == TRACE_ID
@@ -112,10 +116,31 @@ def test_logs_are_json_with_the_request_fields() -> None:
     logger.handlers = [handler]
     logger.propagate = False
     logger.setLevel(logging.INFO)
-    logger.info("request", extra={"kind": "request", "request_id": "req_1", "method": "GET", "path": "/x", "status": 200, "duration_ms": 1.5, "key_name": "root"})
+    logger.info(
+        "request",
+        extra={
+            "kind": "request",
+            "request_id": "req_1",
+            "method": "GET",
+            "path": "/x",
+            "status": 200,
+            "duration_ms": 1.5,
+            "key_name": "root",
+        },
+    )
     logger.warning("plain message", extra={"job": "job_1"})
     first, second = (json.loads(line) for line in stream.getvalue().splitlines())
-    assert set(first) == {"ts", "level", "msg", "request_id", "method", "path", "status", "duration_ms", "key_name"}
+    assert set(first) == {
+        "ts",
+        "level",
+        "msg",
+        "request_id",
+        "method",
+        "path",
+        "status",
+        "duration_ms",
+        "key_name",
+    }
     assert first["ts"].endswith("Z") and first["level"] == "info" and first["status"] == 200
     assert second["level"] == "warning" and second["msg"] == "plain message" and second["job"] == "job_1"
     token = request_state.set({"request_id": "req_9"})
@@ -141,6 +166,15 @@ async def test_every_response_carries_a_request_id_and_requests_are_logged(api: 
         logger.removeHandler(handler)
     lines: list[dict[str, Any]] = [json.loads(line) for line in stream.getvalue().splitlines()]
     requests = [entry for entry in lines if entry.get("msg") == "request" and entry.get("path") == "/v1/me"]
-    assert requests and {"ts", "level", "request_id", "method", "path", "status", "duration_ms", "key_name"} <= set(requests[0])
+    assert requests and {
+        "ts",
+        "level",
+        "request_id",
+        "method",
+        "path",
+        "status",
+        "duration_ms",
+        "key_name",
+    } <= set(requests[0])
     assert requests[0]["key_name"] == "root" and requests[0]["request_id"] == "client-supplied-1"
     assert ADMIN_KEY not in json.dumps(lines)

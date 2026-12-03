@@ -42,7 +42,10 @@ def validate_filters(filters: Any, field: str = "filters") -> dict[str, Any]:
                 problems.append({"field": where, "message": problem})
         else:
             problems.append(
-                {"field": where, "message": 'a condition is a string, {"any_of": [...]} or {"in": [...]}; numbers and other types are not supported'}
+                {
+                    "field": where,
+                    "message": 'a condition is a string, {"any_of": [...]} or {"in": [...]}; numbers and other types are not supported',
+                }
             )
     if problems:
         raise ValidationFailed("Invalid filters", problems)
@@ -54,7 +57,9 @@ def _operator_problem(condition: Mapping[str, Any]) -> str | None:
         return 'give exactly one operator: "any_of" or "in"'
     (operator, values), *_ = condition.items()
     if operator not in OPERATORS:
-        return f'unknown operator "{operator}"; use "any_of" or "in" (ranges, negation and OR are not supported)'
+        return (
+            f'unknown operator "{operator}"; use "any_of" or "in" (ranges, negation and OR are not supported)'
+        )
     if not isinstance(values, list) or not 1 <= len(values) <= MAX_FILTER_VALUES:
         return f'"{operator}" takes a list of 1 to {MAX_FILTER_VALUES} strings'
     if not all(isinstance(v, str) for v in values):

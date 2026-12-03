@@ -39,7 +39,9 @@ def setup_tracing(settings: Settings) -> Any:
     endpoint = settings.otlp_endpoint.rstrip("/")
     if not endpoint.endswith("/v1/traces"):
         endpoint += "/v1/traces"
-    provider = TracerProvider(resource=Resource.create({"service.name": "atliq-rag", "service.version": __version__}))
+    provider = TracerProvider(
+        resource=Resource.create({"service.name": "atliq-rag", "service.version": __version__})
+    )
     provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
     try:
         trace.set_tracer_provider(provider)

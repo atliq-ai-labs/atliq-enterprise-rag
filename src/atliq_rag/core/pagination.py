@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
-from typing import Any, Generic, TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -19,11 +19,13 @@ MAX_LIMIT = 200
 T = TypeVar("T")
 
 
-class Page(BaseModel, Generic[T]):
+class Page[T](BaseModel):
     """``{"data": [...], "next_cursor": "..." | null}``."""
 
     data: list[T]
-    next_cursor: str | None = Field(default=None, description="Pass as `cursor` to get the next page; null at the end.")
+    next_cursor: str | None = Field(
+        default=None, description="Pass as `cursor` to get the next page; null at the end."
+    )
 
 
 def encode_cursor(value: Any) -> str:
@@ -42,7 +44,7 @@ def decode_cursor(cursor: str | None) -> Any:
         raise ValidationFailed.field("cursor", "The cursor is not valid") from exc
 
 
-def page_of(rows: list[T], limit: int, key: Any) -> tuple[list[T], str | None]:
+def page_of[T](rows: list[T], limit: int, key: Any) -> tuple[list[T], str | None]:
     """Split ``rows`` (fetched with ``limit + 1``) into a page and the next cursor. ``key(row)`` is the value
     the next query continues after."""
     if len(rows) > limit:

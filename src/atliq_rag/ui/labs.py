@@ -41,7 +41,8 @@ def cite_markers(text: str, count: int) -> Markup:
         if not all(1 <= n <= count for n in numbers):
             return str(escape(match.group(0)))
         return "".join(
-            f'<button type="button" class="au-cite" data-cite="{n}" aria-label="Excerpt {n}">[{n}]</button>' for n in numbers
+            f'<button type="button" class="au-cite" data-cite="{n}" aria-label="Excerpt {n}">[{n}]</button>'
+            for n in numbers
         )
 
     out, last = [], 0
@@ -77,12 +78,22 @@ def filters_from_form(raw: str) -> dict[str, Any]:
 async def _lab_context(state: AppState, pipeline: str | None) -> dict[str, Any]:
     async with state.db.session() as session:
         rows = await repo.list_collections(session, UI_KEY, 200)
-    selected: CollectionRow | None = next((r for r in rows if r.name == pipeline or r.id == pipeline), rows[0] if rows else None)
+    selected: CollectionRow | None = next(
+        (r for r in rows if r.name == pipeline or r.id == pipeline), rows[0] if rows else None
+    )
     defaults = merge_settings(selected.settings if selected else None, None)
     return {"pipelines": rows[:200], "selected": selected, "defaults": defaults}
 
 
-async def _page(request: Request, state: AppState, kind: str, pipeline: str | None, q: str | None, mode: str | None, top_k: int | None) -> Response:
+async def _page(
+    request: Request,
+    state: AppState,
+    kind: str,
+    pipeline: str | None,
+    q: str | None,
+    mode: str | None,
+    top_k: int | None,
+) -> Response:
     context = await _lab_context(state, pipeline)
     defaults = context["defaults"]["retrieval"]
     return page(
@@ -99,20 +110,39 @@ async def _page(request: Request, state: AppState, kind: str, pipeline: str | No
 
 @router.get("/search", response_class=HTMLResponse)
 async def search_page(
-    request: Request, state: State, pipeline: str | None = None, q: str | None = None, mode: str | None = None, top_k: int | None = Query(None, ge=1, le=50)
+    request: Request,
+    state: State,
+    pipeline: str | None = None,
+    q: str | None = None,
+    mode: str | None = None,
+    top_k: int | None = Query(None, ge=1, le=50),
 ) -> Response:
     return await _page(request, state, "search", pipeline, q, mode, top_k)
 
 
 @router.get("/answer", response_class=HTMLResponse)
 async def answer_page(
-    request: Request, state: State, pipeline: str | None = None, q: str | None = None, mode: str | None = None, top_k: int | None = Query(None, ge=1, le=50)
+    request: Request,
+    state: State,
+    pipeline: str | None = None,
+    q: str | None = None,
+    mode: str | None = None,
+    top_k: int | None = Query(None, ge=1, le=50),
 ) -> Response:
     return await _page(request, state, "answer", pipeline, q, mode, top_k)
 
 
-def _error(request: Request, message: str, status: int, field_errors: list[dict[str, str]] | None = None) -> Response:
-    return fragment(request, "partials/lab_error.html", status_code=status, message=message, field_errors=field_errors or [], error_status=status)
+def _error(
+    request: Request, message: str, status: int, field_errors: list[dict[str, str]] | None = None
+) -> Response:
+    return fragment(
+        request,
+        "partials/lab_error.html",
+        status_code=status,
+        message=message,
+        field_errors=field_errors or [],
+        error_status=status,
+    )
 
 
 async def _prepare(
@@ -140,10 +170,21 @@ async def search_run(
 ) -> Response:
     try:
         row, parsed, k = await _prepare(state, collection, query, mode, top_k, filters)
-        result = await state.retrieval.query(UI_KEY, row, query=query.strip(), mode=mode, top_k=k, filters=parsed or None)
+        result = await state.retrieval.query(
+            UI_KEY, row, query=query.strip(), mode=mode, top_k=k, filters=parsed or None
+        )
     except ApiError as exc:
-        return _error(request, exc.message, exc.status, exc.details if isinstance(exc.details, list) else None)
-    return fragment(request, "partials/search_results.html", result=result, terms=terms_of(query), row=row, query=query.strip())
+        return _error(
+            request, exc.message, exc.status, exc.details if isinstance(exc.details, list) else None
+        )
+    return fragment(
+        request,
+        "partials/search_results.html",
+        result=result,
+        terms=terms_of(query),
+        row=row,
+        query=query.strip(),
+    )
 
 
 @router.post("/answer/run", response_class=HTMLResponse)
@@ -160,10 +201,18 @@ async def answer_run(
     try:
         row, parsed, k = await _prepare(state, collection, query, mode, top_k, filters)
         result = await state.retrieval.answer(
-            UI_KEY, row, question=query.strip(), mode=mode, top_k=k, filters=parsed or None, instructions=instructions.strip() or None
+            UI_KEY,
+            row,
+            question=query.strip(),
+            mode=mode,
+            top_k=k,
+            filters=parsed or None,
+            instructions=instructions.strip() or None,
         )
     except ApiError as exc:
-        return _error(request, exc.message, exc.status, exc.details if isinstance(exc.details, list) else None)
+        return _error(
+            request, exc.message, exc.status, exc.details if isinstance(exc.details, list) else None
+        )
     refused = result["model"] is None
     return fragment(
         request,

@@ -22,10 +22,10 @@ from atliq_rag.core.errors import Forbidden
 __all__ = [
     "ALL_PIPELINES",
     "ROLES",
+    "UI_KEY",
     "ApiKey",
     "KeyFileError",
     "KeyStore",
-    "UI_KEY",
     "parse_key_file",
     "parse_legacy_keys",
 ]
@@ -59,7 +59,9 @@ class ApiKey:
     def require(self, role: str, *, all_pipelines: bool = False, action: str = "this operation") -> None:
         """Raise 403 ``FORBIDDEN`` (with ``details.required_role``) unless the key may do ``action``."""
         if not self.allows(role):
-            raise Forbidden(f"The {self.role} role cannot do {action}; it needs the {role} role", required_role=role)
+            raise Forbidden(
+                f"The {self.role} role cannot do {action}; it needs the {role} role", required_role=role
+            )
         if all_pipelines and not self.has_all_pipelines:
             raise Forbidden(
                 f"{action[0].upper() + action[1:]} needs an {role} key with the grant '*'",
@@ -100,11 +102,16 @@ def parse_key_file(text: str, source: str = "key file") -> list[_Entry]:
     try:
         doc = yaml.safe_load(text) if text.strip() else {}
     except yaml.YAMLError as exc:
-        raise KeyFileError(f"The {source} is not valid YAML", [{"field": "", "message": str(exc).splitlines()[0]}]) from exc
+        raise KeyFileError(
+            f"The {source} is not valid YAML", [{"field": "", "message": str(exc).splitlines()[0]}]
+        ) from exc
     if doc is None:
         doc = {}
     if not isinstance(doc, dict) or not isinstance(doc.get("keys", []), list):
-        raise KeyFileError(f"The {source} must be a mapping with a 'keys' list", [{"field": "keys", "message": "expected a list"}])
+        raise KeyFileError(
+            f"The {source} must be a mapping with a 'keys' list",
+            [{"field": "keys", "message": "expected a list"}],
+        )
     problems: list[dict[str, str]] = []
     entries: list[_Entry] = []
     seen: set[str] = set()
@@ -130,18 +137,29 @@ def parse_key_file(text: str, source: str = "key file") -> list[_Entry]:
             or not pipelines
             or not all(isinstance(p, str) and p for p in pipelines)
         ):
-            problems.append({"field": f"{where}.pipelines", "message": "a non-empty list of pipeline names, or [\"*\"]"})
+            problems.append(
+                {"field": f"{where}.pipelines", "message": 'a non-empty list of pipeline names, or ["*"]'}
+            )
         plain, hashed = item.get("key"), item.get("key_sha256")
         if (plain is None) == (hashed is None):
-            problems.append({"field": where, "message": f"'{name}': give exactly one of 'key' and 'key_sha256'"})
+            problems.append(
+                {"field": where, "message": f"'{name}': give exactly one of 'key' and 'key_sha256'"}
+            )
             continue
         if plain is not None and (not isinstance(plain, str) or not plain):
             problems.append({"field": f"{where}.key", "message": "the key must be a non-empty string"})
             continue
         if hashed is not None and (not isinstance(hashed, str) or not _SHA256.match(hashed)):
-            problems.append({"field": f"{where}.key_sha256", "message": "expected 64 hexadecimal characters (SHA-256)"})
+            problems.append(
+                {"field": f"{where}.key_sha256", "message": "expected 64 hexadecimal characters (SHA-256)"}
+            )
             continue
-        if role in ROLES and isinstance(pipelines, list) and pipelines and all(isinstance(p, str) and p for p in pipelines):
+        if (
+            role in ROLES
+            and isinstance(pipelines, list)
+            and pipelines
+            and all(isinstance(p, str) and p for p in pipelines)
+        ):
             digest = _digest(plain) if plain is not None else bytes.fromhex(str(hashed))
             entries.append(_Entry(ApiKey(name, str(role), tuple(pipelines)), digest, plain is not None))
     if problems:
@@ -197,11 +215,18 @@ class KeyStore:
             if entry.key.name in names:
                 raise KeyFileError(
                     "API_KEYS clashes with the key file",
-                    [{"field": "API_KEYS", "message": f"the name '{entry.key.name}' is also in the key file"}],
+                    [
+                        {
+                            "field": "API_KEYS",
+                            "message": f"the name '{entry.key.name}' is also in the key file",
+                        }
+                    ],
                 )
             entries.append(entry)
         if not entries:
-            raise KeyFileError("No API keys are defined", [{"field": "keys", "message": "define at least one key"}])
+            raise KeyFileError(
+                "No API keys are defined", [{"field": "keys", "message": "define at least one key"}]
+            )
         return tuple(entries)
 
     def load(self) -> None:

@@ -25,9 +25,9 @@ from mcp_types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import Field
 
 from atliq_rag import __version__
+from atliq_rag.api.deps import Viewer
 from atliq_rag.api.schemas import ErrorResponse
 from atliq_rag.core.auth import ApiKey
-from atliq_rag.api.deps import Viewer
 from atliq_rag.core.errors import ApiError, InvalidApiKey
 from atliq_rag.db import repositories as repo
 from atliq_rag.state import AppState
@@ -43,7 +43,9 @@ INSTRUCTIONS = (
 )
 
 #: the authenticated key of the request being served (set before the request reaches the SDK)
-_current_key: contextvars.ContextVar[ApiKey | None] = contextvars.ContextVar("atliq_rag_mcp_key", default=None)
+_current_key: contextvars.ContextVar[ApiKey | None] = contextvars.ContextVar(
+    "atliq_rag_mcp_key", default=None
+)
 
 
 class McpBackend(Protocol):
@@ -52,7 +54,13 @@ class McpBackend(Protocol):
     async def list_collections(self, key: ApiKey) -> list[dict[str, Any]]: ...
 
     async def search(
-        self, key: ApiKey, collection: str, query: str, top_k: int, filters: dict[str, Any] | None, mode: str | None
+        self,
+        key: ApiKey,
+        collection: str,
+        query: str,
+        top_k: int,
+        filters: dict[str, Any] | None,
+        mode: str | None,
     ) -> dict[str, Any]: ...
 
 
@@ -67,11 +75,18 @@ class AppBackend:
             rows = await repo.list_collections(session, key, 200)
             counts = await repo.collection_counts(session, [r.id for r in rows[:200]])
         return [
-            {"id": r.id, "name": r.name, "description": r.description, "documents": counts[r.id][0]} for r in rows[:200]
+            {"id": r.id, "name": r.name, "description": r.description, "documents": counts[r.id][0]}
+            for r in rows[:200]
         ]
 
     async def search(
-        self, key: ApiKey, collection: str, query: str, top_k: int, filters: dict[str, Any] | None, mode: str | None
+        self,
+        key: ApiKey,
+        collection: str,
+        query: str,
+        top_k: int,
+        filters: dict[str, Any] | None,
+        mode: str | None,
     ) -> dict[str, Any]:
         from atliq_rag.api.deps import load_collection
 
@@ -88,7 +103,9 @@ def render_results(response: dict[str, Any]) -> str:
         return f'No results for "{response.get("query", "")}".'
     lines: list[str] = []
     for n, hit in enumerate(results, start=1):
-        where = ", ".join(p for p in (hit.get("title"), f"p. {hit['page']}" if hit.get("page") else None) if p)
+        where = ", ".join(
+            p for p in (hit.get("title"), f"p. {hit['page']}" if hit.get("page") else None) if p
+        )
         section = f" > {hit['section']}" if hit.get("section") else ""
         text = (hit.get("text") or "").strip()
         lines.append(f"[{n}] ({where}{section}) {text}\n    citation: {hit.get('citation')}")
@@ -101,7 +118,9 @@ def _error_result(message: str) -> CallToolResult:
 
 def build_server(backend: McpBackend) -> MCPServer:
     """An MCP server with the ``search`` and ``list_collections`` tools over ``backend``."""
-    server = MCPServer(name="atliq-rag", title="Atliq Enterprise RAG", instructions=INSTRUCTIONS, version=__version__)
+    server = MCPServer(
+        name="atliq-rag", title="Atliq Enterprise RAG", instructions=INSTRUCTIONS, version=__version__
+    )
 
     def caller() -> ApiKey:
         key = _current_key.get()
@@ -114,7 +133,7 @@ def build_server(backend: McpBackend) -> MCPServer:
         title="Search documents",
         description=(
             "Hybrid search over one collection. Returns the best matching excerpts with title, page, section, metadata "
-            "and a citation. filters: an object of metadata keys to a string, or to {\"any_of\": [...]} / {\"in\": [...]}."
+            'and a citation. filters: an object of metadata keys to a string, or to {"any_of": [...]} / {"in": [...]}.'
         ),
         annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=False),
     )
@@ -124,7 +143,10 @@ def build_server(backend: McpBackend) -> MCPServer:
         ctx: Context,
         top_k: Annotated[int, Field(ge=1, le=20, description="How many results (1 to 20).")] = 5,
         filters: Annotated[dict[str, Any] | None, Field(description="Exact-match metadata filters.")] = None,
-        mode: Annotated[Literal["hybrid", "vector", "keyword"] | None, Field(description="Default: the collection's setting.")] = None,
+        mode: Annotated[
+            Literal["hybrid", "vector", "keyword"] | None,
+            Field(description="Default: the collection's setting."),
+        ] = None,
     ) -> CallToolResult:
         key = caller()
         carrier: dict[str, str] = {}
@@ -139,7 +161,9 @@ def build_server(backend: McpBackend) -> MCPServer:
             with attached_trace_context(carrier):
                 response = await backend.search(key, collection, query, top_k, filters, mode)
         except ApiError as exc:
-            detail = "; ".join(d.get("message", "") for d in exc.details) if isinstance(exc.details, list) else ""
+            detail = (
+                "; ".join(d.get("message", "") for d in exc.details) if isinstance(exc.details, list) else ""
+            )
             return _error_result(f"{exc.code}: {exc.message}" + (f" ({detail})" if detail else ""))
         return CallToolResult(
             content=[TextContent(type="text", text=render_results(response))], structured_content=response
@@ -175,7 +199,7 @@ async def mcp_lifespan(app: FastAPI) -> AsyncIterator[None]:
     # The service sits behind its own ingress and every request needs a bearer key, so the SDK's localhost-only
     # DNS-rebinding guard (meant for unauthenticated local servers) is off.
     _manager = StreamableHTTPSessionManager(
-        app=server._lowlevel_server,  # noqa: SLF001 - the SDK offers no public accessor for the transport manager
+        app=server._lowlevel_server,
         stateless=True,
         json_response=True,
         security_settings=TransportSecuritySettings(enable_dns_rebinding_protection=False),
@@ -211,7 +235,10 @@ class _Delegate(Response):
     response_class=Response,
     include_in_schema=True,
     responses={
-        200: {"description": "A JSON-RPC response (`initialize`, `server/discover`, `tools/list`, `tools/call`).", "content": {"application/json": {}}},
+        200: {
+            "description": "A JSON-RPC response (`initialize`, `server/discover`, `tools/list`, `tools/call`).",
+            "content": {"application/json": {}},
+        },
         202: {"description": "A notification was accepted."},
         401: {"model": ErrorResponse, "description": "Missing or unknown API key (`INVALID_API_KEY`)."},
     },

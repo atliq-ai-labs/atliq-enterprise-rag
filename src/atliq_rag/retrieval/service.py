@@ -131,13 +131,38 @@ class RetrievalService:
         started = time.perf_counter()
         try:
             result = await pipeline.query(
-                query, top_k=top_k, mode=mode, filters=checked or None, ctx=PipelineContext(metadata={"key": key.name})
+                query,
+                top_k=top_k,
+                mode=mode,
+                filters=checked or None,
+                ctx=PipelineContext(metadata={"key": key.name}),
             )
         except (ConnectorError, ConfigurationError) as exc:
-            await self._log(key, row, kind, query=query, mode=mode, filters=checked, top_k=top_k, result_count=None, started=started, error=str(exc)[:500])
+            await self._log(
+                key,
+                row,
+                kind,
+                query=query,
+                mode=mode,
+                filters=checked,
+                top_k=top_k,
+                result_count=None,
+                started=started,
+                error=str(exc)[:500],
+            )
             raise _engine_error(exc) from exc
         took = round((time.perf_counter() - started) * 1000)
-        await self._log(key, row, kind, query=query, mode=mode, filters=checked, top_k=top_k, result_count=len(result.hits), started=started)
+        await self._log(
+            key,
+            row,
+            kind,
+            query=query,
+            mode=mode,
+            filters=checked,
+            top_k=top_k,
+            result_count=len(result.hits),
+            started=started,
+        )
         return {
             "query": query,
             "mode": mode,
@@ -177,13 +202,45 @@ class RetrievalService:
                 ctx=PipelineContext(metadata={"key": key.name}),
             )
         except (ModelError, Timeout, ConnectionFailed) as exc:
-            await self._log(key, row, "answer", query=question, mode=mode, filters=checked, top_k=top_k, result_count=None, started=started, error=f"LLM_UNAVAILABLE: {exc}"[:500])
+            await self._log(
+                key,
+                row,
+                "answer",
+                query=question,
+                mode=mode,
+                filters=checked,
+                top_k=top_k,
+                result_count=None,
+                started=started,
+                error=f"LLM_UNAVAILABLE: {exc}"[:500],
+            )
             raise LlmUnavailable(f"The language model endpoint failed: {exc}") from exc
         except (ConnectorError, ConfigurationError) as exc:
-            await self._log(key, row, "answer", query=question, mode=mode, filters=checked, top_k=top_k, result_count=None, started=started, error=str(exc)[:500])
+            await self._log(
+                key,
+                row,
+                "answer",
+                query=question,
+                mode=mode,
+                filters=checked,
+                top_k=top_k,
+                result_count=None,
+                started=started,
+                error=str(exc)[:500],
+            )
             raise _engine_error(exc) from exc
         took = round((time.perf_counter() - started) * 1000)
-        await self._log(key, row, "answer", query=question, mode=mode, filters=checked, top_k=top_k, result_count=len(answer.hits), started=started)
+        await self._log(
+            key,
+            row,
+            "answer",
+            query=question,
+            mode=mode,
+            filters=checked,
+            top_k=top_k,
+            result_count=len(answer.hits),
+            started=started,
+        )
         usage: Usage = answer.usage
         return {
             "answer": answer.answer,

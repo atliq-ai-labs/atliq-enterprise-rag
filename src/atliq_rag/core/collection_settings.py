@@ -43,7 +43,9 @@ def merge_settings(current: Mapping[str, Any] | None, patch: Mapping[str, Any] |
         for key, value in values.items():
             field = f"{where}.{key}"
             if key not in _SECTIONS[section]:
-                problems.append({"field": field, "message": f"unknown setting; use {', '.join(_SECTIONS[section])}"})
+                problems.append(
+                    {"field": field, "message": f"unknown setting; use {', '.join(_SECTIONS[section])}"}
+                )
                 continue
             message = _check(section, key, value)
             if message:
@@ -62,7 +64,9 @@ def _check(section: str, key: str, value: Any) -> str | None:
         ok = isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= MAX_TOP_K
         return None if ok else f"top_k must be an integer between 1 and {MAX_TOP_K}"
     if (section, key) == ("answer", "model"):
-        return None if isinstance(value, str) and 1 <= len(value) <= 200 else "model must be a non-empty string"
+        return (
+            None if isinstance(value, str) and 1 <= len(value) <= 200 else "model must be a non-empty string"
+        )
     if (section, key) == ("answer", "instructions"):
         ok = isinstance(value, str) and len(value) <= MAX_INSTRUCTIONS
         return None if ok else f"instructions must be a string of at most {MAX_INSTRUCTIONS} characters"

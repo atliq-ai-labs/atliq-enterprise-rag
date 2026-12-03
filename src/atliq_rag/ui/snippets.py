@@ -31,7 +31,12 @@ STAGES = (
 
 
 def _py(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False).replace("true", "True").replace("false", "False").replace("null", "None")
+    return (
+        json.dumps(value, ensure_ascii=False)
+        .replace("true", "True")
+        .replace("false", "False")
+        .replace("null", "None")
+    )
 
 
 def _source(source: SourceRow) -> str:
@@ -62,7 +67,7 @@ def snippet_for(stage: str, row: CollectionRow, sources: list[SourceRow], parser
                 "from atliq.rag import FolderSource\n\n"
                 "# No source is defined yet: documents arrive by upload. A folder under /data is a source:\n"
                 'source = FolderSource("/data/corpus", include=["*.pdf", "*.md"])\n'
-                f"await pipeline.ingest(source, source_name=\"corpus\")"
+                'await pipeline.ingest(source, source_name="corpus")'
             )
         lines = ["from atliq.rag import CrawlSource, FolderSource", ""]
         for source in sources:
@@ -85,7 +90,11 @@ def snippet_for(stage: str, row: CollectionRow, sources: list[SourceRow], parser
         for s in sources:
             defaults.update(s.metadata_defaults)
         lines = ["from atliq.rag import MetadataFromPath, StaticMetadata", ""]
-        lines.append(f"enrichers = [MetadataFromPath({_py(rules)})]" if rules else "enrichers = []   # no metadata rules")
+        lines.append(
+            f"enrichers = [MetadataFromPath({_py(rules)})]"
+            if rules
+            else "enrichers = []   # no metadata rules"
+        )
         if defaults:
             lines.append(f"enrichers.append(StaticMetadata({_py(defaults)}))")
         return "\n".join(lines)
@@ -106,7 +115,9 @@ def snippet_for(stage: str, row: CollectionRow, sources: list[SourceRow], parser
         )
     if stage == "answer":
         instructions = answer["instructions"]
-        model = "OpenAICompatible(base_url=..., api_key=..., model=...)" if llm_mode == "live" else "MockModel()"
+        model = (
+            "OpenAICompatible(base_url=..., api_key=..., model=...)" if llm_mode == "live" else "MockModel()"
+        )
         return (
             "from atliq.rag import NumberedCitationAnswerer\n\n"
             f"answerer = NumberedCitationAnswerer({model}, instructions={_py(instructions)})\n"

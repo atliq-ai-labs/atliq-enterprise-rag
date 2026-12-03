@@ -25,13 +25,23 @@ async def test_the_client_covers_the_api(api: Api, tmp_path: Path) -> None:
     assert (await rag.version()).embedding_model == "hash"
     me = await rag.me()
     assert me.name == "root" and me.role == "admin" and me.pipelines == ["*"]
-    collection = await rag.collections.create("handbook", description="Docs", settings={"retrieval": {"top_k": 4}})
+    collection = await rag.collections.create(
+        "handbook", description="Docs", settings={"retrieval": {"top_k": 4}}
+    )
     assert collection.id.startswith("col_") and collection.settings["retrieval"]["top_k"] == 4
-    uploaded = await rag.documents.upload("handbook", b"# Policy\n\nRefunds are paid within seven days.", filename="policy.md", metadata={"allowed_roles": ["public"]}, external_id="policy.md")
+    uploaded = await rag.documents.upload(
+        "handbook",
+        b"# Policy\n\nRefunds are paid within seven days.",
+        filename="policy.md",
+        metadata={"allowed_roles": ["public"]},
+        external_id="policy.md",
+    )
     assert uploaded.duplicate is False and uploaded.job is not None
     job = await rag.jobs.wait(uploaded.job.id, timeout=30, poll_interval=0.05)
     assert job.status == "succeeded"
-    again = await rag.documents.upload("handbook", b"# Policy\n\nRefunds are paid within seven days.", filename="policy.md")
+    again = await rag.documents.upload(
+        "handbook", b"# Policy\n\nRefunds are paid within seven days.", filename="policy.md"
+    )
     assert again.duplicate is True and again.job is None
     documents = await rag.documents.list("handbook", status="ready", filters={"allowed_roles": "public"})
     assert [d.external_id for d in documents.items] == ["policy.md"]
@@ -70,19 +80,42 @@ async def test_hosted_pipeline_with_a_mandatory_filter(api: Api) -> None:
     rag = sdk(api, EDITOR_KEY)
     await api.create_collection("docs")
     pipe = rag.pipeline("docs")
-    await pipe.ingest(b"# Trips\n\nTravellers may cancel within 14 days.", filename="t.md", external_id="t.md", metadata={"allowed_roles": ["traveller"]})
-    await pipe.ingest(b"# Agents\n\nSupport agents may cancel any trip and waive fees.", filename="a.md", external_id="a.md", metadata={"allowed_roles": ["support_agent"]})
-    await pipe.ingest(b"# Public\n\nRefunds take seven days to cancel a trip.", filename="p.md", external_id="p.md", metadata={"allowed_roles": ["public"]})
+    await pipe.ingest(
+        b"# Trips\n\nTravellers may cancel within 14 days.",
+        filename="t.md",
+        external_id="t.md",
+        metadata={"allowed_roles": ["traveller"]},
+    )
+    await pipe.ingest(
+        b"# Agents\n\nSupport agents may cancel any trip and waive fees.",
+        filename="a.md",
+        external_id="a.md",
+        metadata={"allowed_roles": ["support_agent"]},
+    )
+    await pipe.ingest(
+        b"# Public\n\nRefunds take seven days to cancel a trip.",
+        filename="p.md",
+        external_id="p.md",
+        metadata={"allowed_roles": ["public"]},
+    )
     await api.state.worker.drain()
 
-    pipe.hooks.pre_query.append(MandatoryFilters(lambda ctx: {"allowed_roles": {"any_of": [*ctx.principal.roles, "public"]}}))
+    pipe.hooks.pre_query.append(
+        MandatoryFilters(lambda ctx: {"allowed_roles": {"any_of": [*ctx.principal.roles, "public"]}})
+    )
     traveller = PipelineContext(principal=Principal("u7", roles=["traveller"]))
     result = await pipe.query("cancel a trip", ctx=traveller)
-    assert {h.metadata["source"] for h in result.hits} == {"t.md", "p.md"}  # the agent-only document never comes back
+    assert {h.metadata["source"] for h in result.hits} == {
+        "t.md",
+        "p.md",
+    }  # the agent-only document never comes back
     answer = await pipe.answer("how can a trip be cancelled", ctx=traveller)
     assert answer.hits and all(h.metadata["source"] != "a.md" for h in answer.hits)
     agent = PipelineContext(principal=Principal("u9", roles=["support_agent"]))
-    assert {h.metadata["source"] for h in (await pipe.query("cancel a trip", ctx=agent)).hits} == {"a.md", "p.md"}
+    assert {h.metadata["source"] for h in (await pipe.query("cancel a trip", ctx=agent)).hits} == {
+        "a.md",
+        "p.md",
+    }
     with pytest.raises(MandatoryFilterViolation):  # the caller cannot widen the filter
         await pipe.query("cancel", filters={"allowed_roles": {"any_of": ["support_agent"]}}, ctx=traveller)
     with pytest.raises(Exception):  # no principal: the query never runs unfiltered

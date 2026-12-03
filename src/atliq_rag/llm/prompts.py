@@ -9,7 +9,9 @@ from atliq.rag.stages.answer import REFUSAL_TEXT, SYSTEM_PROMPT, excerpt_label
 
 __all__ = ["REFUSAL_TEXT", "SYSTEM_PROMPT", "excerpt_label", "first_excerpt"]
 
-_FIRST = re.compile(r"^\[1\](?: \([^)\n]*\))? (?P<text>.*?)(?=\n\[\d+\](?: \(|\s)|\nQuestion: |\Z)", re.DOTALL | re.MULTILINE)
+_FIRST = re.compile(
+    r"^\[1\](?: \([^)\n]*\))? (?P<text>.*?)(?=\n\[\d+\](?: \(|\s)|\nQuestion: |\Z)", re.DOTALL | re.MULTILINE
+)
 
 
 def first_excerpt(prompt: str) -> str | None:

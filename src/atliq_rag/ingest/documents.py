@@ -77,7 +77,9 @@ class DocumentService:
         metadata: dict[str, Any] | None = None,
     ) -> UploadOutcome:
         if len(data) > self._settings.max_upload_bytes:
-            raise PayloadTooLarge(f"The file is larger than the upload limit of {self._settings.max_upload_mb} MB")
+            raise PayloadTooLarge(
+                f"The file is larger than the upload limit of {self._settings.max_upload_mb} MB"
+            )
         content_type = content_type_for(filename, declared_type)
         if content_type is None:
             raise UnsupportedMediaType(
@@ -97,7 +99,9 @@ class DocumentService:
             async with self._db.session() as session:
                 existing = await repo.document_by_hash(session, collection.id, digest)
             if existing is None:
-                raise Conflict("Another upload for the same external_id is in progress", code="UPLOAD_CONFLICT") from None
+                raise Conflict(
+                    "Another upload for the same external_id is in progress", code="UPLOAD_CONFLICT"
+                ) from None
             return UploadOutcome(existing, None, True)
         if outcome.job is not None:
             self._wake()
@@ -157,18 +161,30 @@ class DocumentService:
                     await self._blobs.delete(document_id)
                     raise
             job = await repo.create_job(
-                session, collection_id=collection.id, kind="document", created_by=key.name, document_id=document.id, total=1
+                session,
+                collection_id=collection.id,
+                kind="document",
+                created_by=key.name,
+                document_id=document.id,
+                total=1,
             )
             return UploadOutcome(document, job, False)
 
     async def reindex(self, key: ApiKey, collection: CollectionRow, document: DocumentRow) -> IngestJobRow:
         """Re-chunk and re-embed the stored file."""
         if await self._blobs.read(document.id) is None:
-            raise NotFound("The stored file of this document is missing, so it cannot be reindexed", code="FILE_MISSING")
+            raise NotFound(
+                "The stored file of this document is missing, so it cannot be reindexed", code="FILE_MISSING"
+            )
         async with self._db.session() as session:
             await repo.set_document_processing(session, document.id)
             job = await repo.create_job(
-                session, collection_id=collection.id, kind="reindex", created_by=key.name, document_id=document.id, total=1
+                session,
+                collection_id=collection.id,
+                kind="reindex",
+                created_by=key.name,
+                document_id=document.id,
+                total=1,
             )
         self._wake()
         return job

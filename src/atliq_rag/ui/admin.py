@@ -42,7 +42,14 @@ DOC_TITLES = {
 
 @router.get("/keys", response_class=HTMLResponse)
 async def keys(request: Request, state: State) -> Response:
-    return page(request, "keys.html", title="Keys", active="keys", keys=state.keys.definitions(), key_file=state.settings.api_keys_file)
+    return page(
+        request,
+        "keys.html",
+        title="Keys",
+        active="keys",
+        keys=state.keys.definitions(),
+        key_file=state.settings.api_keys_file,
+    )
 
 
 @router.post("/keys/reload", response_class=HTMLResponse)
@@ -101,7 +108,9 @@ async def queries(
     kind = kind if kind in ("query", "answer", "mcp") else ""
     context = await _queries(state, collection, kind, cursor)
     if request.headers.get("hx-request") == "true" and request.headers.get("hx-boosted") != "true":
-        return fragment(request, "partials/query_rows.html" if cursor else "partials/query_table.html", **context)
+        return fragment(
+            request, "partials/query_rows.html" if cursor else "partials/query_table.html", **context
+        )
     return page(request, "queries.html", title="Queries", active="queries", **context)
 
 
@@ -140,7 +149,7 @@ def render_markdown(source: str) -> tuple[Markup, list[tuple[int, str, str]]]:
             if 2 <= level <= 3:
                 headings.append((level, inline.content, slug))
         elif token.type == "link_open":
-            href = token.attrGet("href") or ""
+            href = str(token.attrGet("href") or "")
             page_link = re.fullmatch(r"([a-z-]+)\.md(#.*)?", href)
             if page_link:
                 token.attrSet("href", f"/ui/about/{page_link.group(1)}{page_link.group(2) or ''}")
@@ -200,10 +209,14 @@ async def palette(state: State) -> Response:
         {
             "pages": [{"title": title, "url": url} for _, title, url in NAV],
             "pipelines": [
-                {"title": r.name, "url": f"/ui/pipelines/{r.id}", "hint": r.description or "Pipeline", "search": f"/ui/search?pipeline={r.name}"}
+                {
+                    "title": r.name,
+                    "url": f"/ui/pipelines/{r.id}",
+                    "hint": r.description or "Pipeline",
+                    "search": f"/ui/search?pipeline={r.name}",
+                }
                 for r in rows[:200]
             ],
             "docs": [{"title": DOC_TITLES.get(s, s), "url": f"/ui/about/{s}"} for s in DOC_ORDER],
         }
     )
-

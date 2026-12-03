@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from atliq.rag.protocols import Hit
 from atliq.rag.engine import rrf_fuse
+from atliq.rag.protocols import Hit
 
 from atliq_rag.core.collection_settings import DEFAULT_SETTINGS, merge_settings, retrieval_defaults
 from atliq_rag.core.errors import ApiError, ValidationFailed, collection_not_found
@@ -18,7 +18,15 @@ from atliq_rag.retrieval.filters import filter_where, validate_filters
 
 @pytest.mark.parametrize(
     "filters",
-    [None, {}, {"a": "b"}, {"a": {"any_of": ["x"]}}, {"a": {"in": ["x", "y"]}}, {"a": "b", "c": {"any_of": ["1"]}}, {"a": {"in": ["x"] * 100}}],
+    [
+        None,
+        {},
+        {"a": "b"},
+        {"a": {"any_of": ["x"]}},
+        {"a": {"in": ["x", "y"]}},
+        {"a": "b", "c": {"any_of": ["1"]}},
+        {"a": {"in": ["x"] * 100}},
+    ],
 )
 def test_valid_filter_shapes(filters: object) -> None:
     assert validate_filters(filters) == (filters or {})
@@ -51,7 +59,10 @@ def test_invalid_filter_shapes(filters: object, needle: str) -> None:
 
 def test_filters_become_the_documented_sql() -> None:
     sql, params = filter_where({"doc_type": "policy"})
-    assert "? %s" in sql and params == ["doc_type", "policy"]  # the field equals the string, or is a list containing it
+    assert "? %s" in sql and params == [
+        "doc_type",
+        "policy",
+    ]  # the field equals the string, or is a list containing it
     sql, params = filter_where({"roles": {"any_of": ["a", "b"]}, "region": {"in": ["s"]}})
     assert sql.count("?|") == 2 and " AND " in sql and params[1] == ["a", "b"] and params[3] == ["s"]
     assert filter_where({}) == ("TRUE", [])
@@ -82,7 +93,9 @@ def hit(chunk_id: str, score: float = 0.0) -> Hit:
 
 
 def test_reciprocal_rank_fusion_with_k_60() -> None:
-    fused = rrf_fuse([[hit("a", 0.9), hit("b", 0.8)], [hit("b"), hit("c")]], k=60, names=["vector", "keyword"])
+    fused = rrf_fuse(
+        [[hit("a", 0.9), hit("b", 0.8)], [hit("b"), hit("c")]], k=60, names=["vector", "keyword"]
+    )
     assert [h.chunk_id for h in fused] == ["b", "a", "c"]
     assert fused[0].score == pytest.approx(1 / 62 + 1 / 61)
     assert fused[0].ranks == {"vector": 2, "keyword": 1} and fused[1].ranks == {"vector": 1}
@@ -100,12 +113,23 @@ def test_fusion_ties_break_by_vector_rank() -> None:
 def test_settings_defaults_merge_and_validate() -> None:
     assert merge_settings(None, None) == DEFAULT_SETTINGS
     merged = merge_settings({"retrieval": {"top_k": 3}}, {"answer": {"instructions": "Be brief."}})
-    assert merged == {"retrieval": {"mode": "hybrid", "top_k": 3}, "answer": {"model": "default", "instructions": "Be brief."}}
+    assert merged == {
+        "retrieval": {"mode": "hybrid", "top_k": 3},
+        "answer": {"model": "default", "instructions": "Be brief."},
+    }
     assert retrieval_defaults({"retrieval": {"mode": "vector", "top_k": 2}}) == ("vector", 2)
     assert retrieval_defaults(None) == ("hybrid", 8)
     assert DEFAULT_SETTINGS["retrieval"]["top_k"] == 8  # the defaults are never modified by a merge
-    for bad in ({"retrieval": {"top_k": 0}}, {"retrieval": {"top_k": True}}, {"retrieval": {"mode": "x"}}, {"answer": {"model": 3}},
-                {"answer": {"instructions": "x" * 4001}}, {"other": {}}, {"retrieval": {"fuzz": 1}}, {"retrieval": "x"}):
+    for bad in (
+        {"retrieval": {"top_k": 0}},
+        {"retrieval": {"top_k": True}},
+        {"retrieval": {"mode": "x"}},
+        {"answer": {"model": 3}},
+        {"answer": {"instructions": "x" * 4001}},
+        {"other": {}},
+        {"retrieval": {"fuzz": 1}},
+        {"retrieval": "x"},
+    ):
         with pytest.raises(ValidationFailed):
             merge_settings(None, bad)
 
@@ -143,7 +167,12 @@ def test_ids_are_prefixed_ulids() -> None:
 def test_errors_have_the_documented_body() -> None:
     error = collection_not_found("col_x")
     assert error.status == 404 and error.code == "COLLECTION_NOT_FOUND"
-    assert error.body("req_1") == {"error": {"code": "COLLECTION_NOT_FOUND", "message": "No collection 'col_x'", "request_id": "req_1"}}
+    assert error.body("req_1") == {
+        "error": {"code": "COLLECTION_NOT_FOUND", "message": "No collection 'col_x'", "request_id": "req_1"}
+    }
     detailed = ValidationFailed.field("name", "bad")
-    assert detailed.body("req_2")["error"]["details"] == [{"field": "name", "message": "bad"}] and detailed.status == 422
+    assert (
+        detailed.body("req_2")["error"]["details"] == [{"field": "name", "message": "bad"}]
+        and detailed.status == 422
+    )
     assert ApiError("x").status == 500 and ApiError("x", code="BAD", status=400).code == "BAD"

@@ -17,7 +17,9 @@ from atliq.agents import Principal
 from atliq.rag import Client, MandatoryFilters, PipelineContext
 
 TRAVELLER_POLICY = b"# Trips\n\nTravellers may cancel a trip within 14 days of booking for a full refund.\n"
-AGENT_NOTES = b"# Support notes\n\nSupport agents may cancel any trip at any time and waive the cancellation fee.\n"
+AGENT_NOTES = (
+    b"# Support notes\n\nSupport agents may cancel any trip at any time and waive the cancellation fee.\n"
+)
 
 
 async def main(base_url: str, key: str) -> int:
@@ -28,8 +30,13 @@ async def main(base_url: str, key: str) -> int:
         collection = await rag.collections.create("tour", description="API tour")
         try:
             jobs = []
-            for name, content, roles in (("trips.md", TRAVELLER_POLICY, ["traveller", "public"]), ("agents.md", AGENT_NOTES, ["support_agent"])):
-                uploaded = await rag.documents.upload(collection.id, content, filename=name, external_id=name, metadata={"allowed_roles": roles})
+            for name, content, roles in (
+                ("trips.md", TRAVELLER_POLICY, ["traveller", "public"]),
+                ("agents.md", AGENT_NOTES, ["support_agent"]),
+            ):
+                uploaded = await rag.documents.upload(
+                    collection.id, content, filename=name, external_id=name, metadata={"allowed_roles": roles}
+                )
                 assert uploaded.job is not None
                 jobs.append(uploaded.job.id)
             for job in jobs:
@@ -39,18 +46,28 @@ async def main(base_url: str, key: str) -> int:
             result = await rag.query(collection.id, "cancel a trip", top_k=3)
             print("\nunfiltered:")
             for hit in result.hits:
-                print(f"  {hit.document_title}: {hit.text.strip()[:70]!r}  ranks={hit.ranks} citation={hit.citation}")
+                print(
+                    f"  {hit.document_title}: {hit.text.strip()[:70]!r}  ranks={hit.ranks} citation={hit.citation}"
+                )
 
-            filtered = await rag.query(collection.id, "cancel a trip", filters={"allowed_roles": {"any_of": ["traveller", "public"]}})
+            filtered = await rag.query(
+                collection.id, "cancel a trip", filters={"allowed_roles": {"any_of": ["traveller", "public"]}}
+            )
             print("\nfor a traveller:", [h.document_title for h in filtered.hits])
 
-            answer = await rag.answer(collection.id, "Can a traveller cancel a trip?", filters={"allowed_roles": {"any_of": ["traveller", "public"]}})
+            answer = await rag.answer(
+                collection.id,
+                "Can a traveller cancel a trip?",
+                filters={"allowed_roles": {"any_of": ["traveller", "public"]}},
+            )
             print("\nanswer:", answer.answer)
             print("citations:", [(c.marker, c.citation) for c in answer.citations])
 
             # the same rule, enforced by the SDK: the filter cannot be forgotten or overridden by the caller
             pipe = rag.pipeline("tour")
-            pipe.hooks.pre_query.append(MandatoryFilters(lambda ctx: {"allowed_roles": {"any_of": [*ctx.principal.roles, "public"]}}))
+            pipe.hooks.pre_query.append(
+                MandatoryFilters(lambda ctx: {"allowed_roles": {"any_of": [*ctx.principal.roles, "public"]}})
+            )
             ctx = PipelineContext(principal=Principal("u7", roles=["traveller"]))
             hits = await pipe.query("cancel a trip", ctx=ctx)
             print("\nHostedPipeline with MandatoryFilters:", [h.document_title for h in hits.hits])
@@ -61,7 +78,9 @@ async def main(base_url: str, key: str) -> int:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--base-url", default="http://localhost:8701")
     parser.add_argument("--key", default="rag-admin-key-0001", help="an admin key with every grant")
     args = parser.parse_args()

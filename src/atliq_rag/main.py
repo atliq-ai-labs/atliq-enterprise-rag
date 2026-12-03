@@ -115,7 +115,14 @@ def _install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
-        codes = {400: "BAD_REQUEST", 401: "INVALID_API_KEY", 403: "FORBIDDEN", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 413: "PAYLOAD_TOO_LARGE"}
+        codes = {
+            400: "BAD_REQUEST",
+            401: "INVALID_API_KEY",
+            403: "FORBIDDEN",
+            404: "NOT_FOUND",
+            405: "METHOD_NOT_ALLOWED",
+            413: "PAYLOAD_TOO_LARGE",
+        }
         error = ApiError(
             str(exc.detail) if exc.detail else "Error",
             code=codes.get(exc.status_code, "HTTP_ERROR"),
@@ -147,7 +154,9 @@ def create_app(settings: Settings | None = None, *, llm: Any = None, keys: KeySt
             state.keys.load()
         except KeyFileError as exc:
             for problem in exc.details:
-                log.error("key file problem", extra={"field": problem["field"], "problem": problem["message"]})
+                log.error(
+                    "key file problem", extra={"field": problem["field"], "problem": problem["message"]}
+                )
             raise
         setup_tracing(settings)
         app.state.rag = state
@@ -161,7 +170,12 @@ def create_app(settings: Settings | None = None, *, llm: Any = None, keys: KeySt
                 warm = asyncio.create_task(_warm_up(state), name="warm-up")
             log.info(
                 "started",
-                extra={"version": __version__, "embedding_model": settings.embedding_model_name, "parser": settings.parser, "llm_mode": settings.llm_mode},
+                extra={
+                    "version": __version__,
+                    "embedding_model": settings.embedding_model_name,
+                    "parser": settings.parser,
+                    "llm_mode": settings.llm_mode,
+                },
             )
             try:
                 yield

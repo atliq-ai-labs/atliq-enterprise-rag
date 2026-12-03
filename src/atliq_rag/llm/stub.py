@@ -20,7 +20,9 @@ class StubModel:
     def __init__(self, name: str = "stub") -> None:
         self.name = name
 
-    async def request(self, messages: list[Message], tools: list[ToolSpec], settings: ModelSettings) -> ModelResponse:
+    async def request(
+        self, messages: list[Message], tools: list[ToolSpec], settings: ModelSettings
+    ) -> ModelResponse:
         prompt = next((m.text for m in reversed(messages) if m.role == "user"), "")
         excerpt = first_excerpt(prompt)
         if excerpt:
@@ -37,6 +39,8 @@ class StubModel:
         usage = Usage(input_tokens=len(sent.split()), output_tokens=len(text.split()), model_calls=1)
         return ModelResponse(text=text, usage=usage, model=self.name, finish_reason="stop")
 
-    async def stream(self, messages: list[Message], tools: list[ToolSpec], settings: ModelSettings) -> AsyncIterator[ModelDelta]:
+    async def stream(
+        self, messages: list[Message], tools: list[ToolSpec], settings: ModelSettings
+    ) -> AsyncIterator[ModelDelta]:
         response = await self.request(messages, tools, settings)
         yield ModelDelta(text=response.text, usage=response.usage, finish_reason="stop")

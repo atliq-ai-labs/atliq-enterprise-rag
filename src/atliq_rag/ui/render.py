@@ -8,12 +8,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from atliq.rag.util import STOPWORDS
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
-
-from atliq.rag.util import STOPWORDS
 
 from atliq_rag import __version__
 from atliq_rag.config import Settings
@@ -69,7 +68,25 @@ def clock(value: datetime | None) -> str:
 
 
 _QUESTION_WORDS = frozenset(
-    "what how who whom whose when where which why does did can could should would about into".split()
+    [
+        "what",
+        "how",
+        "who",
+        "whom",
+        "whose",
+        "when",
+        "where",
+        "which",
+        "why",
+        "does",
+        "did",
+        "can",
+        "could",
+        "should",
+        "would",
+        "about",
+        "into",
+    ]
 )
 
 
@@ -77,10 +94,16 @@ def highlight(text: str, terms: list[str]) -> Markup:
     """The text with each query term (whole words, stop words left out) wrapped in ``<mark>``; the text itself is
     escaped first."""
     escaped = str(escape(text))
-    words = sorted({t for t in terms if len(t) > 1 and t.lower() not in STOPWORDS | _QUESTION_WORDS}, key=len, reverse=True)
+    words = sorted(
+        {t for t in terms if len(t) > 1 and t.lower() not in STOPWORDS | _QUESTION_WORDS},
+        key=len,
+        reverse=True,
+    )
     if not words:
         return Markup(escaped)
-    pattern = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(str(escape(w))) for w in words) + r")(?!\w)", re.IGNORECASE)
+    pattern = re.compile(
+        r"(?<!\w)(?:" + "|".join(re.escape(str(escape(w))) for w in words) + r")(?!\w)", re.IGNORECASE
+    )
     return Markup(pattern.sub(lambda m: f'<mark class="au-hit">{m.group(0)}</mark>', escaped))
 
 
@@ -91,7 +114,13 @@ def duration(milliseconds: int | None) -> str:
 
 
 templates.env.filters.update(
-    filesize=filesize, number=number, ago=ago, stamp=stamp, clock=clock, highlight=highlight, duration=duration
+    filesize=filesize,
+    number=number,
+    ago=ago,
+    stamp=stamp,
+    clock=clock,
+    highlight=highlight,
+    duration=duration,
 )
 templates.env.globals.update(nav=NAV, version=__version__)
 
@@ -117,7 +146,14 @@ def page(request: Request, name: str, *, status_code: int = 200, **context: Any)
     return response
 
 
-def fragment(request: Request, name: str, *, status_code: int = 200, headers: dict[str, str] | None = None, **context: Any) -> HTMLResponse:
+def fragment(
+    request: Request,
+    name: str,
+    *,
+    status_code: int = 200,
+    headers: dict[str, str] | None = None,
+    **context: Any,
+) -> HTMLResponse:
     """A piece of a page for an htmx swap."""
     response = templates.TemplateResponse(request, name, _context(request, context), status_code=status_code)
     response.headers["Vary"] = "HX-Request, HX-Boosted"
@@ -127,7 +163,9 @@ def fragment(request: Request, name: str, *, status_code: int = 200, headers: di
     return response
 
 
-def toast_header(message: str, kind: str = "info", undo: dict[str, Any] | None = None, **extra: Any) -> dict[str, str]:
+def toast_header(
+    message: str, kind: str = "info", undo: dict[str, Any] | None = None, **extra: Any
+) -> dict[str, str]:
     """The ``HX-Trigger`` header that shows a toast (and, with ``undo``, an Undo link that sends a request)."""
     payload: dict[str, Any] = {"toast": {"message": message, "kind": kind, **extra}}
     if undo:

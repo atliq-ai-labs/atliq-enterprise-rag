@@ -102,7 +102,9 @@ async def test_grants_hide_collections_everywhere(api: Api) -> None:
         ("POST", f"/v1/collections/{secret_id}/query"),
         ("GET", f"/v1/collections/{secret_id}/documents"),
     ):
-        response = await api.call(method, path, key=SCOPED_VIEWER_KEY, json={"query": "x"} if method == "POST" else None)
+        response = await api.call(
+            method, path, key=SCOPED_VIEWER_KEY, json={"query": "x"} if method == "POST" else None
+        )
         assert response.status_code == 404, (method, path)
         assert response.json()["error"]["code"] == "COLLECTION_NOT_FOUND"
     # the same answer as for a collection that does not exist
@@ -137,7 +139,9 @@ async def test_reload_keeps_the_old_keys_when_the_file_is_invalid(api: Api) -> N
         assert error["code"] == "VALIDATION_ERROR" and error["details"]
         assert (await api.get("/v1/me", key=EDITOR_KEY)).status_code == 200  # the old keys are still in place
         with open(path, "w", encoding="utf-8") as handle:
-            handle.write(original + "  - name: extra\n    key: extra-key\n    role: viewer\n    pipelines: ['*']\n")
+            handle.write(
+                original + "  - name: extra\n    key: extra-key\n    role: viewer\n    pipelines: ['*']\n"
+            )
         reloaded = await api.post("/v1/keys/reload")
         assert reloaded.status_code == 200 and reloaded.json()["keys"] == 6
         assert (await api.get("/v1/me", key="extra-key")).status_code == 200

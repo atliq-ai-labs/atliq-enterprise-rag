@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Response
 from sqlalchemy.exc import IntegrityError
@@ -16,7 +16,11 @@ from atliq_rag.core.errors import Conflict, ValidationFailed
 from atliq_rag.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, Page, decode_cursor, page_of
 from atliq_rag.db import repositories as repo
 from atliq_rag.export.builder import build_export
-from atliq_rag.ingest.chunker import DEFAULT_CHUNK_MAX_TOKENS, DEFAULT_CHUNK_OVERLAP_TOKENS, check_chunk_settings
+from atliq_rag.ingest.chunker import (
+    DEFAULT_CHUNK_MAX_TOKENS,
+    DEFAULT_CHUNK_OVERLAP_TOKENS,
+    check_chunk_settings,
+)
 
 __all__ = ["NAME_PATTERN", "router"]
 
@@ -25,11 +29,19 @@ router = APIRouter(prefix="/v1/collections", tags=["collections"])
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
 _FIXED_FIELDS = ("chunk_max_tokens", "chunk_overlap_tokens", "embedding_model", "embedding_dim")
 
-_COMMON = {
+_COMMON: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "Missing or unknown API key (`INVALID_API_KEY`)."},
-    403: {"model": ErrorResponse, "description": "The key's role does not allow the operation (`FORBIDDEN`)."},
+    403: {
+        "model": ErrorResponse,
+        "description": "The key's role does not allow the operation (`FORBIDDEN`).",
+    },
 }
-_NOT_FOUND = {404: {"model": ErrorResponse, "description": "No such collection, or the key is not granted it (`COLLECTION_NOT_FOUND`)."}}
+_NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {
+        "model": ErrorResponse,
+        "description": "No such collection, or the key is not granted it (`COLLECTION_NOT_FOUND`).",
+    }
+}
 
 
 async def _with_counts(state: State, row: object) -> CollectionOut:
@@ -47,14 +59,19 @@ async def _with_counts(state: State, row: object) -> CollectionOut:
     summary="Create a collection",
     status_code=201,
     response_model=CollectionOut,
-    responses={**_COMMON, 409: {"model": ErrorResponse, "description": "The name is taken (`COLLECTION_EXISTS`)."}, 422: {"model": ErrorResponse}},
+    responses={
+        **_COMMON,
+        409: {"model": ErrorResponse, "description": "The name is taken (`COLLECTION_EXISTS`)."},
+        422: {"model": ErrorResponse},
+    },
 )
 async def create_collection(body: CollectionCreate, state: State, key: AdminAll) -> CollectionOut:
     """Creates a collection (a pipeline in the console). Needs an admin key with the grant `*`. The chunk settings and
     the embedding model are fixed at creation; `chunk_max_tokens + 32` must not exceed the embedding model's limit of 512."""
     if not NAME_PATTERN.match(body.name) or body.name.startswith("col_"):
         raise ValidationFailed.field(
-            "name", "The name starts with a letter or digit and holds letters, digits, '_' and '-' (at most 40 characters)"
+            "name",
+            "The name starts with a letter or digit and holds letters, digits, '_' and '-' (at most 40 characters)",
         )
     max_tokens = body.chunk_max_tokens or DEFAULT_CHUNK_MAX_TOKENS
     overlap = DEFAULT_CHUNK_OVERLAP_TOKENS if body.chunk_overlap_tokens is None else body.chunk_overlap_tokens
@@ -92,10 +109,17 @@ async def list_collections(
         rows = await repo.list_collections(session, key, limit, after if isinstance(after, str) else None)
         counts = await repo.collection_counts(session, [r.id for r in rows[:limit]])
     page, next_cursor = page_of(rows, limit, lambda r: r.name)
-    return Page[CollectionOut](data=[CollectionOut.of(r, *counts[r.id]) for r in page], next_cursor=next_cursor)
+    return Page[CollectionOut](
+        data=[CollectionOut.of(r, *counts[r.id]) for r in page], next_cursor=next_cursor
+    )
 
 
-@router.get("/{collection}", summary="Get a collection", response_model=CollectionOut, responses={**_COMMON, **_NOT_FOUND})
+@router.get(
+    "/{collection}",
+    summary="Get a collection",
+    response_model=CollectionOut,
+    responses={**_COMMON, **_NOT_FOUND},
+)
 async def get_collection(collection: str, state: State, key: Viewer) -> CollectionOut:
     """A collection (by id, or by name) with its counts of documents and chunks."""
     return await _with_counts(state, await load_collection(state, key, collection))
@@ -108,11 +132,16 @@ async def get_collection(collection: str, state: State, key: Viewer) -> Collecti
     responses={
         **_COMMON,
         **_NOT_FOUND,
-        409: {"model": ErrorResponse, "description": "Chunk settings and the embedding model are fixed (`REINDEX_REQUIRED`)."},
+        409: {
+            "model": ErrorResponse,
+            "description": "Chunk settings and the embedding model are fixed (`REINDEX_REQUIRED`).",
+        },
         422: {"model": ErrorResponse},
     },
 )
-async def update_collection(collection: str, body: CollectionPatch, state: State, key: Admin) -> CollectionOut:
+async def update_collection(
+    collection: str, body: CollectionPatch, state: State, key: Admin
+) -> CollectionOut:
     """Changes `description` and the retrieval and answer defaults in `settings` (a partial document is merged).
     Changing chunk settings or the embedding model needs a new collection and returns 409 `REINDEX_REQUIRED`."""
     row = await load_collection(state, key, collection)
@@ -127,12 +156,17 @@ async def update_collection(collection: str, body: CollectionPatch, state: State
                 )
             del extra[field]
     if extra:
-        raise ValidationFailed("Unknown fields", [{"field": name, "message": "only description and settings can be updated"} for name in extra])
+        raise ValidationFailed(
+            "Unknown fields",
+            [{"field": name, "message": "only description and settings can be updated"} for name in extra],
+        )
     settings = merge_settings(row.settings, body.settings) if body.settings is not None else None
     async with state.db.session() as session:
         stored = await repo.get_collection(session, row.id)
         assert stored is not None
-        stored = await repo.update_collection(session, stored, description=body.description, settings=settings)
+        stored = await repo.update_collection(
+            session, stored, description=body.description, settings=settings
+        )
     return await _with_counts(state, stored)
 
 
@@ -157,10 +191,16 @@ async def delete_collection(collection: str, state: State, key: Admin) -> Respon
     summary="Export as a project",
     response_class=Response,
     responses={
-        200: {"description": "A zip of a complete project repository.", "content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}},
+        200: {
+            "description": "A zip of a complete project repository.",
+            "content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}},
+        },
         **_COMMON,
         **_NOT_FOUND,
-        413: {"model": ErrorResponse, "description": "The documents are larger than `EXPORT_MAX_DOCUMENT_MB` (`EXPORT_TOO_LARGE`)."},
+        413: {
+            "model": ErrorResponse,
+            "description": "The documents are larger than `EXPORT_MAX_DOCUMENT_MB` (`EXPORT_TOO_LARGE`).",
+        },
     },
 )
 async def export_collection(
@@ -174,7 +214,9 @@ async def export_collection(
     `include_documents` adds the stored originals under `data/`; `include_queries` adds up to 20 recent query texts to
     `tests/queries.jsonl`. API keys and the model endpoint's key are never exported."""
     row = await load_collection(state, key, collection)
-    archive = await build_export(state, row, include_documents=include_documents, include_queries=include_queries)
+    archive = await build_export(
+        state, row, include_documents=include_documents, include_queries=include_queries
+    )
     return Response(
         content=archive.zip_bytes,
         media_type="application/zip",

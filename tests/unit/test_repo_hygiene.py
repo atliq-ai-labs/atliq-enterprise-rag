@@ -36,18 +36,54 @@ FORBIDDEN = [
     word("stud", "ent"),
 ]
 PATTERN = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in FORBIDDEN) + r")s?\b", re.IGNORECASE)
-SKIP_DIRS = {".git", ".venv", "node_modules", ".data", "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache", "static", "wheels"}
-TEXT = {".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".json", ".html", ".css", ".js", ".sh", ".mako", ".ini", ".example", ""}
+SKIP_DIRS = {
+    ".git",
+    ".venv",
+    "node_modules",
+    ".data",
+    "__pycache__",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".pytest_cache",
+    "static",
+    "wheels",
+}
+TEXT = {
+    ".py",
+    ".md",
+    ".txt",
+    ".yml",
+    ".yaml",
+    ".toml",
+    ".json",
+    ".html",
+    ".css",
+    ".js",
+    ".sh",
+    ".mako",
+    ".ini",
+    ".example",
+    "",
+}
 
 
 def repository_files() -> list[Path]:
     tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True)
     if tracked.returncode == 0 and tracked.stdout.strip():
-        untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True)
+        untracked = subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True
+        )
         names = [ROOT / line for line in [*tracked.stdout.splitlines(), *untracked.stdout.splitlines()]]
     else:  # pragma: no cover - not a git checkout
         names = [p for p in ROOT.rglob("*") if p.is_file()]
-    return [p for p in names if p.is_file() and not (set(p.relative_to(ROOT).parts) & SKIP_DIRS) and p.suffix in TEXT and p.name != "uv.lock"]
+    return [
+        p
+        for p in names
+        if p.is_file()
+        and not (set(p.relative_to(ROOT).parts) & SKIP_DIRS)
+        and p.suffix in TEXT
+        and p.name != "uv.lock"
+    ]
 
 
 def test_nothing_mentions_who_or_what_the_repository_was_made_for() -> None:
@@ -85,7 +121,21 @@ def test_only_the_fictional_brand_appears_in_the_examples() -> None:
         assert "Northwind" in path.read_text(encoding="utf-8") or path.name == "questions.json"
 
 
-@pytest.mark.parametrize("name", ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "LICENSE", "Makefile", "compose.yml", ".env.example", "Dockerfile", "pyproject.toml", "uv.lock"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "README.md",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "LICENSE",
+        "Makefile",
+        "compose.yml",
+        ".env.example",
+        "Dockerfile",
+        "pyproject.toml",
+        "uv.lock",
+    ],
+)
 def test_the_product_files_exist(name: str) -> None:
     assert (ROOT / name).is_file(), name
 

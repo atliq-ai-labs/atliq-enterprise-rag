@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query
 
@@ -17,9 +17,12 @@ __all__ = ["router"]
 
 router = APIRouter(tags=["jobs"])
 
-_COMMON = {
+_COMMON: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "Missing or unknown API key (`INVALID_API_KEY`)."},
-    403: {"model": ErrorResponse, "description": "The key's role does not allow the operation (`FORBIDDEN`)."},
+    403: {
+        "model": ErrorResponse,
+        "description": "The key's role does not allow the operation (`FORBIDDEN`).",
+    },
 }
 
 
@@ -27,7 +30,13 @@ _COMMON = {
     "/v1/jobs/{job}",
     summary="Get a job",
     response_model=JobOut,
-    responses={**_COMMON, 404: {"model": ErrorResponse, "description": "No such job, or its collection is not granted (`JOB_NOT_FOUND`)."}},
+    responses={
+        **_COMMON,
+        404: {
+            "model": ErrorResponse,
+            "description": "No such job, or its collection is not granted (`JOB_NOT_FOUND`).",
+        },
+    },
 )
 async def get_job(job: str, state: State, key: Editor) -> JobOut:
     """Status and counts of an ingestion job (`queued`, `running`, `succeeded`, `failed`). Jobs of ungranted collections
@@ -66,7 +75,13 @@ async def list_jobs(
     return Page[JobOut](data=[JobOut.of(r) for r in page], next_cursor=next_cursor)
 
 
-@router.get("/v1/queries", tags=["query"], summary="The query log", response_model=Page[QueryLogEntry], responses=_COMMON)
+@router.get(
+    "/v1/queries",
+    tags=["query"],
+    summary="The query log",
+    response_model=Page[QueryLogEntry],
+    responses=_COMMON,
+)
 async def list_queries(
     state: State,
     key: AdminAll,
@@ -80,7 +95,11 @@ async def list_queries(
     before = decode_cursor(cursor)
     async with state.db.session() as session:
         rows = await repo.list_query_log(
-            session, limit, collection_id=collection_id, kind=kind, before_id=before if isinstance(before, int) else None
+            session,
+            limit,
+            collection_id=collection_id,
+            kind=kind,
+            before_id=before if isinstance(before, int) else None,
         )
     page, next_cursor = page_of(rows, limit, lambda r: r.id)
     return Page[QueryLogEntry](data=[QueryLogEntry.of(r) for r in page], next_cursor=next_cursor)

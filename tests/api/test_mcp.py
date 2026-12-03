@@ -53,7 +53,11 @@ async def test_a_request_without_a_key_is_401(api: Api) -> None:
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "INVALID_API_KEY"
     assert response.headers["www-authenticate"] == "Bearer"
-    wrong = await api.http.post("/mcp", headers={"Authorization": "Bearer nope"}, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    wrong = await api.http.post(
+        "/mcp",
+        headers={"Authorization": "Bearer nope"},
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+    )
     assert wrong.status_code == 401
 
 
@@ -74,14 +78,24 @@ async def test_the_sdk_client_negotiates_and_lists_the_tools(api: Api) -> None:
 
 async def test_discover_and_modern_requests_carry_the_protocol_version_in_meta(api: Api) -> None:
     meta = dict(META)
-    discover = await api.http.post("/mcp", headers=modern("server/discover"), json={"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": meta}})
+    discover = await api.http.post(
+        "/mcp",
+        headers=modern("server/discover"),
+        json={"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": meta}},
+    )
     assert discover.status_code == 200, discover.text
     result = discover.json()["result"]
     assert PROTOCOL in result["supportedVersions"]
     assert "tools" in result["capabilities"]
-    server_info = result.get("serverInfo") or result.get("_meta", {}).get("io.modelcontextprotocol/serverInfo") or {}
+    server_info = (
+        result.get("serverInfo") or result.get("_meta", {}).get("io.modelcontextprotocol/serverInfo") or {}
+    )
     assert server_info.get("name") == "atliq-rag", result
-    listed = await api.http.post("/mcp", headers=modern("tools/list"), json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {"_meta": meta}})
+    listed = await api.http.post(
+        "/mcp",
+        headers=modern("tools/list"),
+        json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {"_meta": meta}},
+    )
     assert listed.status_code == 200, listed.text
     assert {t["name"] for t in listed.json()["result"]["tools"]} == {"search", "list_collections"}
 
@@ -95,11 +109,36 @@ async def test_search_returns_structured_results_and_a_text_rendering(api: Api) 
     structured = result["structuredContent"]
     assert structured["query"] == "WAR-3.4 claim requirements" and structured["mode"] == "hybrid"
     first = structured["results"][0]
-    assert "ranks" not in first and first["title"] == "Northwind Outfitters Warranty Terms" and first["citation"].startswith("doc_")
-    assert set(first) == {"chunk_id", "document_id", "title", "page", "section", "text", "score", "metadata", "citation"}
+    assert (
+        "ranks" not in first
+        and first["title"] == "Northwind Outfitters Warranty Terms"
+        and first["citation"].startswith("doc_")
+    )
+    assert set(first) == {
+        "chunk_id",
+        "document_id",
+        "title",
+        "page",
+        "section",
+        "text",
+        "score",
+        "metadata",
+        "citation",
+    }
     text = result["content"][0]["text"]
-    assert result["content"][0]["type"] == "text" and text.startswith("[1] (Northwind Outfitters Warranty Terms") and "citation: doc_" in text
-    by_id = await client.call_tool("search", {"collection": structured["results"][0]["metadata"]["doc_id"][:0] or "docs", "query": "warranty", "top_k": 2})
+    assert (
+        result["content"][0]["type"] == "text"
+        and text.startswith("[1] (Northwind Outfitters Warranty Terms")
+        and "citation: doc_" in text
+    )
+    by_id = await client.call_tool(
+        "search",
+        {
+            "collection": structured["results"][0]["metadata"]["doc_id"][:0] or "docs",
+            "query": "warranty",
+            "top_k": 2,
+        },
+    )
     assert len(by_id["structuredContent"]["results"]) <= 2
 
 
@@ -107,10 +146,20 @@ async def test_search_applies_filters_modes_and_top_k(api: Api) -> None:
     await seed(api)
     client = client_for(api)
     await client.initialize()
-    only_public = await client.call_tool("search", {"collection": "docs", "query": "policy", "filters": {"allowed_roles": {"any_of": ["public"]}}, "mode": "vector"})
+    only_public = await client.call_tool(
+        "search",
+        {
+            "collection": "docs",
+            "query": "policy",
+            "filters": {"allowed_roles": {"any_of": ["public"]}},
+            "mode": "vector",
+        },
+    )
     titles = {r["metadata"]["team"] for r in only_public["structuredContent"]["results"]}
     assert titles == {"support"}
-    nothing = await client.call_tool("search", {"collection": "docs", "query": "policy", "filters": {"team": "nobody"}})
+    nothing = await client.call_tool(
+        "search", {"collection": "docs", "query": "policy", "filters": {"team": "nobody"}}
+    )
     assert nothing["structuredContent"]["results"] == [] and "No results" in nothing["content"][0]["text"]
     limited = await client.call_tool("search", {"collection": "docs", "query": "policy", "top_k": 1})
     assert len(limited["structuredContent"]["results"]) == 1
@@ -135,7 +184,11 @@ async def test_list_collections_follows_the_grants(api: Api) -> None:
     everything = (await admin.call_tool("list_collections", {}))["structuredContent"]["collections"]
     assert {c["name"] for c in everything} == {"docs", "hidden"}
     docs = next(c for c in everything if c["name"] == "docs")
-    assert set(docs) == {"id", "name", "description", "documents"} and docs["documents"] == 2 and docs["description"] == "Warranty documents"
+    assert (
+        set(docs) == {"id", "name", "description", "documents"}
+        and docs["documents"] == 2
+        and docs["description"] == "Warranty documents"
+    )
     scoped = client_for(api, SCOPED_VIEWER_KEY)
     await scoped.initialize()
     visible = (await scoped.call_tool("list_collections", {}))["structuredContent"]["collections"]
@@ -150,22 +203,35 @@ async def test_mcp_calls_are_written_to_the_query_log(api: Api) -> None:
     await seed(api)
     client = client_for(api, SCOPED_VIEWER_KEY)
     await client.initialize()
-    await client.call_tool("search", {"collection": "docs", "query": "warranty claims", "filters": {"team": "support"}, "top_k": 3})
+    await client.call_tool(
+        "search",
+        {"collection": "docs", "query": "warranty claims", "filters": {"team": "support"}, "top_k": 3},
+    )
     entry = (await api.get("/v1/queries", params={"kind": "mcp"})).json()["data"][0]
     assert entry["kind"] == "mcp" and entry["key_name"] == "viewer-docs" and entry["role"] == "viewer"
-    assert entry["query"] == "warranty claims" and entry["filters"] == {"team": "support"} and entry["top_k"] == 3
+    assert (
+        entry["query"] == "warranty claims"
+        and entry["filters"] == {"team": "support"}
+        and entry["top_k"] == 3
+    )
     assert entry["result_count"] >= 1
 
 
 async def test_unsupported_protocol_versions_and_methods(api: Api) -> None:
     headers = {"Authorization": f"Bearer {ADMIN_KEY}"}
     unknown_version = await api.http.post(
-        "/mcp", headers={**headers, "MCP-Protocol-Version": "1999-01-01"}, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+        "/mcp",
+        headers={**headers, "MCP-Protocol-Version": "1999-01-01"},
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
     )
     assert unknown_version.status_code in (400, 200)
     if unknown_version.status_code == 200:
         assert "error" in unknown_version.json()
-    method = await api.http.post("/mcp", headers={**headers, "MCP-Protocol-Version": "2025-11-25"}, json={"jsonrpc": "2.0", "id": 9, "method": "foo/bar"})
+    method = await api.http.post(
+        "/mcp",
+        headers={**headers, "MCP-Protocol-Version": "2025-11-25"},
+        json={"jsonrpc": "2.0", "id": 9, "method": "foo/bar"},
+    )
     body: dict[str, Any] = method.json()
     assert "error" in body and body["error"]["code"] == -32601
 
@@ -176,12 +242,30 @@ async def test_modern_tools_call_with_a_traceparent_in_meta(api: Api) -> None:
     call = await api.http.post(
         "/mcp",
         headers=modern("tools/call", "search"),
-        json={"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "search", "arguments": {"collection": "docs", "query": "warranty"}, "_meta": meta}},
+        json={
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "search",
+                "arguments": {"collection": "docs", "query": "warranty"},
+                "_meta": meta,
+            },
+        },
     )
     assert call.status_code == 200, call.text
     result = call.json()["result"]
     assert result["structuredContent"]["results"] and not result.get("isError")
-    missing = await api.http.post("/mcp", headers=modern("tools/list"), json={"jsonrpc": "2.0", "id": 4, "method": "tools/list", "params": {"_meta": {META_VERSION: PROTOCOL}}})
+    missing = await api.http.post(
+        "/mcp",
+        headers=modern("tools/list"),
+        json={
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/list",
+            "params": {"_meta": {META_VERSION: PROTOCOL}},
+        },
+    )
     assert missing.status_code == 400  # the other envelope keys are required
 
 
@@ -194,16 +278,24 @@ async def test_a_2025_11_25_client_is_accepted(api: Api) -> None:
             "jsonrpc": "2.0",
             "id": 1,
             "method": "initialize",
-            "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "older-client", "version": "1"}},
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "older-client", "version": "1"},
+            },
         },
     )
     assert init.status_code == 200, init.text
     assert init.json()["result"]["protocolVersion"] == "2025-11-25"
     listed = await api.http.post(
-        "/mcp", headers={**headers, "MCP-Protocol-Version": "2025-11-25"}, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
+        "/mcp",
+        headers={**headers, "MCP-Protocol-Version": "2025-11-25"},
+        json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
     )
     assert {t["name"] for t in listed.json()["result"]["tools"]} == {"search", "list_collections"}
     note = await api.http.post(
-        "/mcp", headers={**headers, "MCP-Protocol-Version": "2025-11-25"}, json={"jsonrpc": "2.0", "method": "notifications/initialized"}
+        "/mcp",
+        headers={**headers, "MCP-Protocol-Version": "2025-11-25"},
+        json={"jsonrpc": "2.0", "method": "notifications/initialized"},
     )
     assert note.status_code == 202

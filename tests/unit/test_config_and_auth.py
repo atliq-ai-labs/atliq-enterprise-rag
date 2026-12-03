@@ -22,7 +22,12 @@ def sha(value: str) -> str:
 def test_defaults_follow_the_documented_values() -> None:
     s = Settings.from_env({})
     assert s.embedding_model == "BAAI/bge-small-en-v1.5" and s.parser == "light" and s.llm_mode == "stub"
-    assert (s.max_upload_mb, s.export_max_document_mb, s.ingest_concurrency, s.log_level) == (25, 100, 1, "info")
+    assert (s.max_upload_mb, s.export_max_document_mb, s.ingest_concurrency, s.log_level) == (
+        25,
+        100,
+        1,
+        "info",
+    )
     assert (s.ui_user, s.ui_password, s.otel_capture_content) == ("admin", "admin", False)
     assert not s.uses_hash_embeddings and s.embedding_model_name == "BAAI/bge-small-en-v1.5"
 
@@ -40,7 +45,15 @@ def test_database_urls_are_normalised() -> None:
 
 @pytest.mark.parametrize(
     "env",
-    [{"PARSER": "ocr"}, {"LLM_MODE": "maybe"}, {"LLM_MODE": "live"}, {"MAX_UPLOAD_MB": "0"}, {"INGEST_CONCURRENCY": "x"}, {"LOG_LEVEL": "loud"}, {"OTEL_CAPTURE_CONTENT": "perhaps"}],
+    [
+        {"PARSER": "ocr"},
+        {"LLM_MODE": "maybe"},
+        {"LLM_MODE": "live"},
+        {"MAX_UPLOAD_MB": "0"},
+        {"INGEST_CONCURRENCY": "x"},
+        {"LOG_LEVEL": "loud"},
+        {"OTEL_CAPTURE_CONTENT": "perhaps"},
+    ],
 )
 def test_invalid_values_stop_start_up(env: dict[str, str]) -> None:
     with pytest.raises(SettingsError):
@@ -50,8 +63,14 @@ def test_invalid_values_stop_start_up(env: dict[str, str]) -> None:
 def test_secrets_stay_out_of_repr_and_the_session_key_depends_on_the_account() -> None:
     s = Settings.from_env({"LLM_API_KEY": "sk-secret", "SESSION_SECRET": "abc", "UI_PASSWORD": "pw"})
     assert "sk-secret" not in repr(s) and "abc" not in repr(s)
-    assert Settings.from_env({"UI_PASSWORD": "a"}).session_key != Settings.from_env({"UI_PASSWORD": "b"}).session_key
-    assert Settings.from_env({"SESSION_SECRET": "x"}).session_key == Settings.from_env({"SESSION_SECRET": "x", "UI_PASSWORD": "other"}).session_key
+    assert (
+        Settings.from_env({"UI_PASSWORD": "a"}).session_key
+        != Settings.from_env({"UI_PASSWORD": "b"}).session_key
+    )
+    assert (
+        Settings.from_env({"SESSION_SECRET": "x"}).session_key
+        == Settings.from_env({"SESSION_SECRET": "x", "UI_PASSWORD": "other"}).session_key
+    )
 
 
 # ------------------------------------------------------------------------------------------- key file
@@ -60,7 +79,7 @@ def test_secrets_stay_out_of_repr_and_the_session_key_depends_on_the_account() -
 GOOD = f"""
 keys:
   - name: admin-bot
-    key_sha256: "{sha('k1')}"
+    key_sha256: "{sha("k1")}"
     role: admin
     pipelines: ["*"]
   - name: ingest
@@ -83,12 +102,18 @@ def test_a_valid_file_parses_to_keys_without_secrets() -> None:
     ("text", "field"),
     [
         ("keys:\n  - {name: a, role: admin, pipelines: ['*']}", "keys[0]"),  # neither key nor key_sha256
-        (f"keys:\n  - {{name: a, key: x, key_sha256: '{sha('x')}', role: admin, pipelines: ['*']}}", "keys[0]"),  # both
+        (
+            f"keys:\n  - {{name: a, key: x, key_sha256: '{sha('x')}', role: admin, pipelines: ['*']}}",
+            "keys[0]",
+        ),  # both
         ("keys:\n  - {name: a, key: x, role: boss, pipelines: ['*']}", "keys[0].role"),
         ("keys:\n  - {name: a, key: x, role: admin, pipelines: []}", "keys[0].pipelines"),
         ("keys:\n  - {name: a, key: x, role: admin}", "keys[0].pipelines"),
         ("keys:\n  - {name: a, key_sha256: nothex, role: admin, pipelines: ['*']}", "keys[0].key_sha256"),
-        ("keys:\n  - {name: a, key: x, role: admin, pipelines: ['*']}\n  - {name: a, key: y, role: admin, pipelines: ['*']}", "keys[1].name"),
+        (
+            "keys:\n  - {name: a, key: x, role: admin, pipelines: ['*']}\n  - {name: a, key: y, role: admin, pipelines: ['*']}",
+            "keys[1].name",
+        ),
         ("keys:\n  - {key: x, role: admin, pipelines: ['*']}", "keys[0].name"),
         ("keys: nope", "keys"),
         ("- just a list", "keys"),
@@ -108,7 +133,10 @@ def test_every_problem_is_reported_at_once() -> None:
 
 def test_legacy_keys_are_admin_keys_with_every_grant() -> None:
     entries = parse_legacy_keys("one:abc, two:def ,")
-    assert [(e.key.name, e.key.role, e.key.pipelines) for e in entries] == [("one", "admin", ("*",)), ("two", "admin", ("*",))]
+    assert [(e.key.name, e.key.role, e.key.pipelines) for e in entries] == [
+        ("one", "admin", ("*",)),
+        ("two", "admin", ("*",)),
+    ]
     with pytest.raises(KeyFileError):
         parse_legacy_keys("nocolon")
 
@@ -123,7 +151,11 @@ def test_authenticate_hashed_plain_and_wrong_keys(tmp_path: Path, caplog: pytest
     assert "plain-key" not in caplog.text
     assert store.authenticate("k1").name == "admin-bot"  # type: ignore[union-attr]
     assert store.authenticate("plain-key").pipelines == ("policies",)  # type: ignore[union-attr]
-    assert store.authenticate("K1") is None and store.authenticate("") is None and store.authenticate(None) is None
+    assert (
+        store.authenticate("K1") is None
+        and store.authenticate("") is None
+        and store.authenticate(None) is None
+    )
     assert store.authenticate(sha("k1")) is None  # the digest is not the key
 
 

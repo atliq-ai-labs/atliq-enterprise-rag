@@ -118,47 +118,77 @@ def handbook() -> None:
             (
                 "1. Welcome",
                 [
-                    ("p", "Northwind Outfitters was founded in 2009 in Harbor City. This handbook explains how we work together: "
-                          "working hours, leave, conduct and travel. It applies to every employee and contractor."),
+                    (
+                        "p",
+                        "Northwind Outfitters was founded in 2009 in Harbor City. This handbook explains how we work together: "
+                        "working hours, leave, conduct and travel. It applies to every employee and contractor.",
+                    ),
                 ],
             ),
             (
                 "2. Working hours",
                 [
-                    ("p", "HB-2.1 Core hours. Everyone is available between 10:00 and 15:00 local time on working days. The standard "
-                          "week is 40 hours, and teams agree start and finish times that suit their work."),
-                    ("p", "HB-2.2 Overtime. Overtime must be approved by your manager before it is worked and is recorded in the "
-                          "timesheet system by the end of the week."),
+                    (
+                        "p",
+                        "HB-2.1 Core hours. Everyone is available between 10:00 and 15:00 local time on working days. The standard "
+                        "week is 40 hours, and teams agree start and finish times that suit their work.",
+                    ),
+                    (
+                        "p",
+                        "HB-2.2 Overtime. Overtime must be approved by your manager before it is worked and is recorded in the "
+                        "timesheet system by the end of the week.",
+                    ),
                 ],
             ),
             (
                 "3. Leave",
                 [
-                    ("p", "HB-3.1 Annual leave. Employees receive 24 days of paid annual leave per year, accruing monthly. Public "
-                          "holidays are additional."),
-                    ("p", "HB-3.2 Sick leave. Employees receive 10 paid sick days per year. A medical note is needed after three "
-                          "consecutive days."),
-                    ("p", "HB-3.3 Parental leave. Each parent receives 16 weeks of fully paid parental leave, to be taken within "
-                          "the first 12 months after a birth or adoption."),
-                    ("p", "HB-3.4 Carry-over. Up to 5 unused annual leave days may be carried into the next year and must be used "
-                          "by the end of March."),
+                    (
+                        "p",
+                        "HB-3.1 Annual leave. Employees receive 24 days of paid annual leave per year, accruing monthly. Public "
+                        "holidays are additional.",
+                    ),
+                    (
+                        "p",
+                        "HB-3.2 Sick leave. Employees receive 10 paid sick days per year. A medical note is needed after three "
+                        "consecutive days.",
+                    ),
+                    (
+                        "p",
+                        "HB-3.3 Parental leave. Each parent receives 16 weeks of fully paid parental leave, to be taken within "
+                        "the first 12 months after a birth or adoption.",
+                    ),
+                    (
+                        "p",
+                        "HB-3.4 Carry-over. Up to 5 unused annual leave days may be carried into the next year and must be used "
+                        "by the end of March.",
+                    ),
                 ],
             ),
             (
                 "4. Conduct",
                 [
-                    ("p", "HB-4.1 Respect. We treat colleagues, partners and visitors with courtesy, and we do not tolerate "
-                          "harassment or discrimination of any kind."),
-                    ("p", "HB-4.2 Conflicts of interest. Employees must disclose any outside business interest or family "
-                          "relationship that could influence their work to the compliance team within 10 business days of "
-                          "becoming aware of it."),
+                    (
+                        "p",
+                        "HB-4.1 Respect. We treat colleagues, partners and visitors with courtesy, and we do not tolerate "
+                        "harassment or discrimination of any kind.",
+                    ),
+                    (
+                        "p",
+                        "HB-4.2 Conflicts of interest. Employees must disclose any outside business interest or family "
+                        "relationship that could influence their work to the compliance team within 10 business days of "
+                        "becoming aware of it.",
+                    ),
                 ],
             ),
             (
                 "5. Travel",
                 [
-                    ("p", "HB-5.1 Booking. Business travel is booked through the travel desk in economy class. Rail is preferred "
-                          "for trips under four hours. Expenses follow the expense policy."),
+                    (
+                        "p",
+                        "HB-5.1 Booking. Business travel is booked through the travel desk in economy class. Rail is preferred "
+                        "for trips under four hours. Expenses follow the expense policy.",
+                    ),
                 ],
             ),
         ],
@@ -173,32 +203,47 @@ def returns_policy() -> None:
             (
                 "1. Returning an item",
                 [
-                    ("p", "RET-1.1 Return window. Shoppers may return an unused item with its tags attached within 30 days of "
-                          "delivery for a refund or an exchange."),
+                    (
+                        "p",
+                        "RET-1.1 Return window. Shoppers may return an unused item with its tags attached within 30 days of "
+                        "delivery for a refund or an exchange.",
+                    ),
                     ("p", "RET-1.2 Proof of purchase. A receipt or order number is needed for every return."),
                 ],
             ),
             (
                 "2. Refunds",
                 [
-                    ("p", "RET-2.1 Refund timing. Refunds are issued to the original payment method within 7 business days after "
-                          "the returned item reaches the warehouse."),
-                    ("p", "RET-2.2 Shipping costs. Return shipping is free for exchanges and charged at a flat rate of 6 dollars "
-                          "for refunds."),
+                    (
+                        "p",
+                        "RET-2.1 Refund timing. Refunds are issued to the original payment method within 7 business days after "
+                        "the returned item reaches the warehouse.",
+                    ),
+                    (
+                        "p",
+                        "RET-2.2 Shipping costs. Return shipping is free for exchanges and charged at a flat rate of 6 dollars "
+                        "for refunds.",
+                    ),
                 ],
             ),
             (
                 "3. Items that cannot be returned",
                 [
-                    ("p", "RET-3.2 Final sale items. Items marked final sale, gift cards and personalised products cannot be "
-                          "returned or exchanged."),
+                    (
+                        "p",
+                        "RET-3.2 Final sale items. Items marked final sale, gift cards and personalised products cannot be "
+                        "returned or exchanged.",
+                    ),
                 ],
             ),
             (
                 "4. Damaged and defective items",
                 [
-                    ("p", "RET-4.3 Defects. If an item arrives damaged or develops a manufacturing defect, contact the warranty "
-                          "team instead of returning it to a store. See the warranty terms for what is covered."),
+                    (
+                        "p",
+                        "RET-4.3 Defects. If an item arrives damaged or develops a manufacturing defect, contact the warranty "
+                        "team instead of returning it to a store. See the warranty terms for what is covered.",
+                    ),
                 ],
             ),
         ],
@@ -218,19 +263,27 @@ def _docx_base(title: str) -> Document:
 def expense_policy() -> None:
     doc = _docx_base("Northwind Outfitters Expense Policy")
     doc.add_heading("1. Scope", level=2)
-    doc.add_paragraph("EXP-1.1 This policy covers travel, meals, lodging and equipment bought on behalf of Northwind Outfitters.")
+    doc.add_paragraph(
+        "EXP-1.1 This policy covers travel, meals, lodging and equipment bought on behalf of Northwind Outfitters."
+    )
     doc.add_heading("2. Meals", level=2)
     doc.add_paragraph(
         "EXP-2.1 The daily meal allowance is 60 dollars for domestic travel and 85 dollars for international travel. "
         "Alcohol is not reimbursed."
     )
     doc.add_heading("3. Lodging", level=2)
-    doc.add_paragraph("EXP-3.1 Hotel rooms are reimbursed up to 180 dollars per night, or 240 dollars in the cities listed in the table below.")
+    doc.add_paragraph(
+        "EXP-3.1 Hotel rooms are reimbursed up to 180 dollars per night, or 240 dollars in the cities listed in the table below."
+    )
     table = doc.add_table(rows=1, cols=3)
     table.style = "Table Grid"
     for cell, label in zip(table.rows[0].cells, ("City", "Nightly limit", "Notes"), strict=True):
         cell.text = label
-    for row in (("Harbor City", "180", "Standard rate"), ("Metro East", "240", "High-cost city"), ("Lakeside", "240", "High-cost city")):
+    for row in (
+        ("Harbor City", "180", "Standard rate"),
+        ("Metro East", "240", "High-cost city"),
+        ("Lakeside", "240", "High-cost city"),
+    ):
         cells = table.add_row().cells
         for cell, value in zip(cells, row, strict=True):
             cell.text = value
@@ -242,7 +295,9 @@ def expense_policy() -> None:
         "expense, and claims without a receipt are returned to the employee."
     )
     doc.add_heading("6. Approvals", level=2)
-    doc.add_paragraph("EXP-6.1 A manager approves claims under 500 dollars. A director approves claims of 500 dollars or more.")
+    doc.add_paragraph(
+        "EXP-6.1 A manager approves claims under 500 dollars. A director approves claims of 500 dollars or more."
+    )
     doc.save(CORPUS / "expense-policy.docx")
 
 
@@ -268,7 +323,9 @@ def onboarding_checklist() -> None:
         "work with. Meet your buddy on your first morning and again at the end of the week."
     )
     doc.add_heading("First month", level=2)
-    doc.add_paragraph("Enroll in benefits within 30 days of your start date. Book a check-in with your manager for the end of the month.")
+    doc.add_paragraph(
+        "Enroll in benefits within 30 days of your start date. Book a check-in with your manager for the end of the month."
+    )
     doc.save(CORPUS / "onboarding-checklist.docx")
 
 
@@ -442,15 +499,52 @@ def org_directory() -> None:
     ]
     departments = ["Logistics", "Support", "Marketing", "Product", "IT", "Finance", "Operations", "People"]
     titles = ["Analyst", "Coordinator", "Specialist", "Associate", "Technician"]
-    first = ["Ava", "Ben", "Cara", "Dev", "Esme", "Finn", "Gita", "Hugo", "Ines", "Jude", "Kira", "Leo", "Maya", "Nico", "Opal"]
-    last = ["Abbott", "Barros", "Cole", "Dietrich", "Ekström", "Farouk", "Gallo", "Hart", "Ito", "Jovanovic", "Keller", "Lopez", "Moss", "Nair", "Ortiz"]
+    first = [
+        "Ava",
+        "Ben",
+        "Cara",
+        "Dev",
+        "Esme",
+        "Finn",
+        "Gita",
+        "Hugo",
+        "Ines",
+        "Jude",
+        "Kira",
+        "Leo",
+        "Maya",
+        "Nico",
+        "Opal",
+    ]
+    last = [
+        "Abbott",
+        "Barros",
+        "Cole",
+        "Dietrich",
+        "Ekström",
+        "Farouk",
+        "Gallo",
+        "Hart",
+        "Ito",
+        "Jovanovic",
+        "Keller",
+        "Lopez",
+        "Moss",
+        "Nair",
+        "Ortiz",
+    ]
     n = 0
     while len(people) < 50:
         name = f"{first[n % len(first)]} {last[(n * 4 + 3 + n // len(first)) % len(last)]}"
         if name not in {p[0] for p in people}:
             people.append(
-                (name, f"{departments[n % len(departments)]} {titles[n % len(titles)]}", departments[n % len(departments)],
-                 ("Harbor City", "Metro East", "Lakeside")[n % 3], 1021 + len(people) - 20)
+                (
+                    name,
+                    f"{departments[n % len(departments)]} {titles[n % len(titles)]}",
+                    departments[n % len(departments)],
+                    ("Harbor City", "Metro East", "Lakeside")[n % 3],
+                    1021 + len(people) - 20,
+                )
             )
         n += 1
     wb = Workbook()
@@ -458,7 +552,16 @@ def org_directory() -> None:
     ws.title = "Directory"
     ws.append(["Name", "Title", "Department", "Location", "Extension", "Email"])
     for name, title, dept, location, ext in people:
-        ws.append([name, title, dept, location, ext, name.lower().replace(" ", ".").replace("ö", "o") + "@northwind.example"])
+        ws.append(
+            [
+                name,
+                title,
+                dept,
+                location,
+                ext,
+                name.lower().replace(" ", ".").replace("ö", "o") + "@northwind.example",
+            ]
+        )
     wb.properties.created = FIXED
     wb.properties.modified = FIXED
     wb.save(CORPUS / "org-directory.xlsx")
@@ -560,7 +663,12 @@ def main() -> None:
     ):
         build()
     # make the zip containers byte-stable: python-docx and openpyxl stamp entries with the current time
-    for name in ("expense-policy.docx", "onboarding-checklist.docx", "org-directory.xlsx", "parts-catalog.xlsx"):
+    for name in (
+        "expense-policy.docx",
+        "onboarding-checklist.docx",
+        "org-directory.xlsx",
+        "parts-catalog.xlsx",
+    ):
         _normalise_zip(CORPUS / name)
     print(f"wrote {len(list(CORPUS.iterdir()))} files to {CORPUS}")
 

@@ -28,7 +28,9 @@ from tests.conftest import (
 
 pytestmark = pytest.mark.integration
 
-QUESTIONS = json.loads((Path(__file__).resolve().parents[2] / "examples" / "questions.json").read_text(encoding="utf-8"))
+QUESTIONS = json.loads(
+    (Path(__file__).resolve().parents[2] / "examples" / "questions.json").read_text(encoding="utf-8")
+)
 
 
 async def corpus_collection(api: Api, name: str = "handbook") -> None:
@@ -61,7 +63,7 @@ async def export(api: Api, name: str = "handbook", **params: str) -> zipfile.Zip
     response = await api.post(f"/v1/collections/{name}/export", params=params)
     assert response.status_code == 200, response.text
     assert response.headers["content-type"] == "application/zip"
-    assert f'{name}-pipeline.zip' in response.headers["content-disposition"]
+    assert f"{name}-pipeline.zip" in response.headers["content-disposition"]
     return zipfile.ZipFile(io.BytesIO(response.content))
 
 
@@ -73,9 +75,19 @@ async def test_the_export_contains_the_project_and_no_secrets(corpus_api: Api) -
     names = set(archive.namelist())
     package = next(n.split("/")[1] for n in names if n.startswith("src/") and n.endswith("/pipeline.py"))
     for expected in (
-        "spec/pipeline.yaml", f"src/{package}/pipeline.py", f"src/{package}/hooks.py", f"src/{package}/settings.py",
-        f"src/{package}/ingest.py", f"src/{package}/serve.py", "Dockerfile", "compose.yml", ".env.example", "Makefile",
-        ".github/workflows/ci.yml", "README.md", "tests/queries.jsonl",
+        "spec/pipeline.yaml",
+        f"src/{package}/pipeline.py",
+        f"src/{package}/hooks.py",
+        f"src/{package}/settings.py",
+        f"src/{package}/ingest.py",
+        f"src/{package}/serve.py",
+        "Dockerfile",
+        "compose.yml",
+        ".env.example",
+        "Makefile",
+        ".github/workflows/ci.yml",
+        "README.md",
+        "tests/queries.jsonl",
     ):
         assert expected in names, expected
     spec = yaml.safe_load(archive.read("spec/pipeline.yaml"))
@@ -90,11 +102,27 @@ async def test_the_export_contains_the_project_and_no_secrets(corpus_api: Api) -
     assert body["metadata_rules"] == [{"path_regex": r"\.([a-z]+)$", "set": {"format": "$1"}}]
     assert sum(1 for n in names if n.startswith("data/corpus/")) == 11
     queries = [json.loads(line) for line in archive.read("tests/queries.jsonl").decode().splitlines()]
-    assert [q["query"] for q in queries] == [QUESTIONS[0]["question"], QUESTIONS[2]["question"], QUESTIONS[1]["question"]]
+    assert [q["query"] for q in queries] == [
+        QUESTIONS[0]["question"],
+        QUESTIONS[2]["question"],
+        QUESTIONS[1]["question"],
+    ]
     assert all(set(q) == {"query"} for q in queries)  # texts only: no results, no key names
     # nothing secret: not the API keys, not their digests, not the model endpoint's key, not the database URL
-    secrets = [ADMIN_KEY, EDITOR_KEY, VIEWER_KEY, SCOPED_ADMIN_KEY, SCOPED_VIEWER_KEY, "secret-password", "rag:rag@"]
-    secrets += [line.split(":")[-1].strip().strip('"') for line in open(corpus_api.state.settings.api_keys_file, encoding="utf-8") if "key_sha256" in line]
+    secrets = [
+        ADMIN_KEY,
+        EDITOR_KEY,
+        VIEWER_KEY,
+        SCOPED_ADMIN_KEY,
+        SCOPED_VIEWER_KEY,
+        "secret-password",
+        "rag:rag@",
+    ]
+    secrets += [
+        line.split(":")[-1].strip().strip('"')
+        for line in open(corpus_api.state.settings.api_keys_file, encoding="utf-8")
+        if "key_sha256" in line
+    ]
     for name in names:
         if name.startswith("data/"):
             continue
@@ -115,7 +143,9 @@ async def test_the_export_limit_is_enforced(corpus_api: Api) -> None:
     object.__setattr__(corpus_api.state.settings, "export_max_document_mb", 0)
     too_large = await corpus_api.post("/v1/collections/handbook/export", params={"include_documents": "true"})
     assert too_large.status_code == 413 and too_large.json()["error"]["code"] == "EXPORT_TOO_LARGE"
-    assert (await corpus_api.post("/v1/collections/handbook/export")).status_code == 200  # without documents it is small
+    assert (
+        await corpus_api.post("/v1/collections/handbook/export")
+    ).status_code == 200  # without documents it is small
 
 
 async def test_uploaded_documents_are_exported_under_uploads(api: Api) -> None:
@@ -124,13 +154,18 @@ async def test_uploaded_documents_are_exported_under_uploads(api: Api) -> None:
     await api.ingest("docs", "returns-policy.pdf")
     archive = await export(api, "docs", include_documents="true")
     names = archive.namelist()
-    assert "data/uploads/legal/warranty.md" in names and "data/uploads/Northwind-Outfitters-Returns-Policy.pdf" in names, [n for n in names if n.startswith("data")]
+    assert (
+        "data/uploads/legal/warranty.md" in names
+        and "data/uploads/Northwind-Outfitters-Returns-Policy.pdf" in names
+    ), [n for n in names if n.startswith("data")]
     spec = yaml.safe_load(archive.read("spec/pipeline.yaml"))
     assert [s["name"] for s in spec["spec"]["sources"]] == ["uploads"]
     assert (await api.post("/v1/collections/docs/export", key=VIEWER_KEY)).status_code == 403
 
 
-def _run(args: list[str], cwd: Path, env: dict[str, str], timeout: int = 300) -> subprocess.CompletedProcess[str]:
+def _run(
+    args: list[str], cwd: Path, env: dict[str, str], timeout: int = 300
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
 
 
@@ -186,7 +221,9 @@ async def test_the_exported_project_passes_its_tests_and_returns_the_same_result
         questions_file.write_text(json.dumps(QUESTIONS), encoding="utf-8")
         ran = _run([sys.executable, str(driver), str(questions_file)], project, env)
         assert ran.returncode == 0, ran.stdout[-2000:] + ran.stderr[-3000:]
-        exported: dict[str, Any] = json.loads(next(line for line in ran.stdout.splitlines() if line.startswith("RESULT"))[6:])
+        exported: dict[str, Any] = json.loads(
+            next(line for line in ran.stdout.splitlines() if line.startswith("RESULT"))[6:]
+        )
     finally:
         with psycopg.connect(pg_admin_url, autocommit=True) as conn:
             conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')

@@ -37,10 +37,16 @@ def score(ranked: Sequence[list[str]], questions: Sequence[dict[str, Any]], k: i
         hits += 1.0 if expected & set(top) else 0.0
         reciprocal += next((1.0 / (i + 1) for i, s in enumerate(sources) if s in expected), 0.0)
     n = max(len(questions), 1)
-    return {"recall_at_3": round(hits / n, 3), "mrr": round(reciprocal / n, 3), "questions": float(len(questions))}
+    return {
+        "recall_at_3": round(hits / n, 3),
+        "mrr": round(reciprocal / n, 3),
+        "questions": float(len(questions)),
+    }
 
 
-async def evaluate(client: Client, collection: str, questions: Sequence[dict[str, Any]]) -> dict[str, dict[str, dict[str, float]]]:
+async def evaluate(
+    client: Client, collection: str, questions: Sequence[dict[str, Any]]
+) -> dict[str, dict[str, dict[str, float]]]:
     """``{mode: {"all": scores, "exact_identifier": scores}}`` for ``hybrid`` and ``vector``."""
     report: dict[str, dict[str, dict[str, float]]] = {}
     exact = [q for q in questions if q["exact_identifier"]]
@@ -52,12 +58,17 @@ async def evaluate(client: Client, collection: str, questions: Sequence[dict[str
             ranked["all"].append(sources)
             if q["exact_identifier"]:
                 ranked["exact"].append(sources)
-        report[mode] = {"all": score(ranked["all"], questions), "exact_identifier": score(ranked["exact"], exact)}
+        report[mode] = {
+            "all": score(ranked["all"], questions),
+            "exact_identifier": score(ranked["exact"], exact),
+        }
     return report
 
 
 async def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--base-url", default="http://localhost:8701")
     parser.add_argument("--key", required=True, help="an API key that may query the collection")
     parser.add_argument("--collection", default="handbook")
@@ -70,7 +81,9 @@ async def main(argv: Sequence[str] | None = None) -> int:
     print(f"embedding model: {version.embedding_model}   questions: {len(questions)}")
     for mode, parts in report.items():
         for label, scores in parts.items():
-            print(f"{mode:7} {label:17} recall@3={scores['recall_at_3']:.3f}  mrr={scores['mrr']:.3f}  (n={int(scores['questions'])})")
+            print(
+                f"{mode:7} {label:17} recall@3={scores['recall_at_3']:.3f}  mrr={scores['mrr']:.3f}  (n={int(scores['questions'])})"
+            )
     return 0
 
 

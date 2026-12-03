@@ -7,6 +7,7 @@ document. Jobs left ``running`` by a previous process are queued again at start-
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import logging
 from pathlib import PurePosixPath
@@ -46,7 +47,9 @@ def _explicit_title(row: DocumentRow) -> str | None:
 
 
 class IngestWorker:
-    def __init__(self, db: Database, pipelines: PipelineFactory, blobs: BlobStore, settings: Settings) -> None:
+    def __init__(
+        self, db: Database, pipelines: PipelineFactory, blobs: BlobStore, settings: Settings
+    ) -> None:
         self._db = db
         self._pipelines = pipelines
         self._blobs = blobs
@@ -64,7 +67,10 @@ class IngestWorker:
             log.info("queued interrupted jobs again", extra={"jobs": requeued})
         self._wake = asyncio.Event()
         self._stopping = False
-        self._tasks = [asyncio.create_task(self._loop(n), name=f"ingest-{n}") for n in range(self._settings.ingest_concurrency)]
+        self._tasks = [
+            asyncio.create_task(self._loop(n), name=f"ingest-{n}")
+            for n in range(self._settings.ingest_concurrency)
+        ]
         self.wake()
 
     async def stop(self) -> None:
@@ -92,10 +98,8 @@ class IngestWorker:
                 await asyncio.sleep(POLL_SECONDS * 3)
             if job_id is None:
                 self._wake.clear()
-                try:
+                with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(self._wake.wait(), timeout=POLL_SECONDS)
-                except TimeoutError:
-                    pass
                 continue
             await self.run_job(job_id)
 
@@ -108,7 +112,9 @@ class IngestWorker:
             async with self._db.session() as session:
                 busy = (
                     await session.execute(
-                        select(func.count()).select_from(IngestJobRow).where(IngestJobRow.status.in_(("queued", "running")))
+                        select(func.count())
+                        .select_from(IngestJobRow)
+                        .where(IngestJobRow.status.in_(("queued", "running")))
                     )
                 ).scalar_one()
             if not busy:
@@ -142,7 +148,9 @@ class IngestWorker:
 
     async def _finish(self, job_id: str, status: str, *, error: str | None = None, **values: Any) -> None:
         async with self._db.session() as session:
-            await repo.update_job(session, job_id, status=status, error=error, finished_at=repo.now(), **values)
+            await repo.update_job(
+                session, job_id, status=status, error=error, finished_at=repo.now(), **values
+            )
 
     async def _progress(self, job_id: str, processed: int, failed: int, total: int | None = None) -> None:
         values: dict[str, Any] = {"processed": processed, "failed": failed}
@@ -154,7 +162,13 @@ class IngestWorker:
     # -- one document -------------------------------------------------------------------------------
 
     async def _ingest(
-        self, pipeline: Any, document: DocumentRow, data: bytes, *, force: bool, source_name: str | None = None
+        self,
+        pipeline: Any,
+        document: DocumentRow,
+        data: bytes,
+        *,
+        force: bool,
+        source_name: str | None = None,
     ) -> IngestOutcome:
         engine_doc = Document(
             id=document.id,
@@ -180,7 +194,13 @@ class IngestWorker:
         )
 
     async def _process(
-        self, pipeline: Any, document: DocumentRow, data: bytes | None, *, force: bool, source_name: str | None = None
+        self,
+        pipeline: Any,
+        document: DocumentRow,
+        data: bytes | None,
+        *,
+        force: bool,
+        source_name: str | None = None,
     ) -> bool:
         """Index one stored document; returns whether it succeeded. A failure marks the document ``failed``."""
         try:
@@ -215,7 +235,9 @@ class IngestWorker:
         else:
             async with self._db.session() as session:
                 failed = await session.get(DocumentRow, document.id)
-            await self._finish(job.id, "failed", error=failed.error if failed else None, processed=0, failed=1)
+            await self._finish(
+                job.id, "failed", error=failed.error if failed else None, processed=0, failed=1
+            )
 
     # -- source sync --------------------------------------------------------------------------------
 
@@ -246,11 +268,18 @@ class IngestWorker:
         if source.delete_missing:
             deleted = await self._delete_missing(source, seen)
         async with self._db.session() as session:
-            await session.execute(update(SourceRow).where(SourceRow.id == source.id).values(last_sync_at=repo.now()))
-        log.info("source synced", extra={"source": source.id, "processed": processed, "failed": failed, "deleted": deleted})
+            await session.execute(
+                update(SourceRow).where(SourceRow.id == source.id).values(last_sync_at=repo.now())
+            )
+        log.info(
+            "source synced",
+            extra={"source": source.id, "processed": processed, "failed": failed, "deleted": deleted},
+        )
         await self._finish(job.id, "succeeded", processed=processed, failed=failed, total=processed + failed)
 
-    async def _sync_item(self, pipeline: Any, collection: CollectionRow, source: SourceRow, item: Document) -> str:
+    async def _sync_item(
+        self, pipeline: Any, collection: CollectionRow, source: SourceRow, item: Document
+    ) -> str:
         """``indexed``, ``unchanged``, ``skipped`` or ``failed`` for one item of a source."""
         data = content_bytes(item.content)
         path = item.external_id or item.filename or ""
@@ -304,7 +333,7 @@ class IngestWorker:
                         select(DocumentRow.id).where(
                             DocumentRow.source_id == source.id,
                             DocumentRow.external_id.is_not(None),
-                            DocumentRow.external_id.not_in(seen) if seen else True,
+                            DocumentRow.external_id.not_in(seen) if seen else DocumentRow.id.is_not(None),
                         )
                     )
                 ).scalars()

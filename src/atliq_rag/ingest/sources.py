@@ -51,7 +51,9 @@ def validate_source_config(source_type: str, config: Mapping[str, Any], data_dir
     allowed = _FOLDER_FIELDS if source_type == "folder" else _CRAWL_FIELDS
     unknown = sorted(set(config) - set(allowed))
     if unknown:
-        raise ValidationFailed.field("config", f"unknown field(s) {', '.join(unknown)}; allowed: {', '.join(allowed)}")
+        raise ValidationFailed.field(
+            "config", f"unknown field(s) {', '.join(unknown)}; allowed: {', '.join(allowed)}"
+        )
     if source_type == "folder":
         raw = config.get("path")
         if not isinstance(raw, str) or not raw.strip():
@@ -70,16 +72,24 @@ def validate_source_config(source_type: str, config: Mapping[str, Any], data_dir
             "exclude": list(config.get("exclude") or []),
         }
     base_url = config.get("base_url")
-    if not isinstance(base_url, str) or urlparse(base_url).scheme not in ("http", "https") or not urlparse(base_url).netloc:
+    if (
+        not isinstance(base_url, str)
+        or urlparse(base_url).scheme not in ("http", "https")
+        or not urlparse(base_url).netloc
+    ):
         raise ValidationFailed.field("config.base_url", "a crawl source needs an http or https base_url")
     try:
         cfg = CrawlSource.Config.model_validate({k: v for k, v in config.items() if v is not None})
     except PydanticValidationError as exc:
         details = [
-            {"field": "config." + ".".join(str(p) for p in err["loc"]), "message": err["msg"]} for err in exc.errors()
+            {"field": "config." + ".".join(str(p) for p in err["loc"]), "message": err["msg"]}
+            for err in exc.errors()
         ]
         raise ValidationFailed("Invalid crawl configuration", details) from exc
-    for name, value, low, high in (("max_pages", cfg.max_pages, 1, 5000), ("max_depth", cfg.max_depth, 0, 10)):
+    for name, value, low, high in (
+        ("max_pages", cfg.max_pages, 1, 5000),
+        ("max_depth", cfg.max_depth, 0, 10),
+    ):
         if not low <= value <= high:
             raise ValidationFailed.field(f"config.{name}", f"{name} must be between {low} and {high}")
     return {
@@ -114,7 +124,12 @@ def validate_rules(rules: Sequence[Mapping[str, Any]] | None) -> list[dict[str, 
             or not assignments
             or not all(isinstance(k, str) and k and isinstance(v, str) for k, v in assignments.items())
         ):
-            problems.append({"field": f"{where}.set", "message": "set is an object of metadata keys to strings (use $1 for a capture group)"})
+            problems.append(
+                {
+                    "field": f"{where}.set",
+                    "message": "set is an object of metadata keys to strings (use $1 for a capture group)",
+                }
+            )
             continue
         out.append({"path_regex": regex, "set": dict(assignments)})
     if problems:

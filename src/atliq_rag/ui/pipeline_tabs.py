@@ -37,7 +37,12 @@ async def documents_context(
     before = decode_cursor(cursor)
     async with state.db.session() as session:
         rows = await repo.list_documents(
-            session, row.id, PAGE, status=status or None, title_contains=(q or "").strip() or None, before_id=before if isinstance(before, str) else None
+            session,
+            row.id,
+            PAGE,
+            status=status or None,
+            title_contains=(q or "").strip() or None,
+            before_id=before if isinstance(before, str) else None,
         )
         counts = await repo.status_counts(session, row.id)
         sources = {s.id: s.name for s in await repo.list_sources(session, row.id, 100)}
@@ -63,7 +68,11 @@ async def jobs_context(state: AppState, row: CollectionRow) -> dict[str, Any]:
         names: dict[str, str] = {}
         doc_ids = [j.document_id for j in jobs if j.document_id]
         if doc_ids:
-            for doc_id, title in (await session.execute(select(DocumentRow.id, DocumentRow.title).where(DocumentRow.id.in_(doc_ids)))).all():
+            for doc_id, title in (
+                await session.execute(
+                    select(DocumentRow.id, DocumentRow.title).where(DocumentRow.id.in_(doc_ids))
+                )
+            ).all():
                 names[doc_id] = title
     visible = jobs[:40]
     return {
@@ -75,22 +84,49 @@ async def jobs_context(state: AppState, row: CollectionRow) -> dict[str, Any]:
     }
 
 
-async def sources_context(state: AppState, row: CollectionRow, *, form: dict[str, Any] | None = None, errors: dict[str, str] | None = None) -> dict[str, Any]:
+async def sources_context(
+    state: AppState,
+    row: CollectionRow,
+    *,
+    form: dict[str, Any] | None = None,
+    errors: dict[str, str] | None = None,
+) -> dict[str, Any]:
     async with state.db.session() as session:
         sources = await repo.list_sources(session, row.id, 100)
     return {
         "row": row,
         "sources": sources[:100],
-        "form": form or {"type": "folder", "name": "", "path": state.settings.data_dir, "include": "", "exclude": "", "base_url": "", "max_pages": 200, "max_depth": 3, "delete_missing": False, "rules_seed": [], "defaults_seed": []},
+        "form": form
+        or {
+            "type": "folder",
+            "name": "",
+            "path": state.settings.data_dir,
+            "include": "",
+            "exclude": "",
+            "base_url": "",
+            "max_pages": 200,
+            "max_depth": 3,
+            "delete_missing": False,
+            "rules_seed": [],
+            "defaults_seed": [],
+        },
         "errors": errors or {},
         "data_dir": state.settings.data_dir,
     }
 
 
-async def render_tab(request: Request, state: AppState, row: CollectionRow, tab: str, context: dict[str, Any]) -> str:
+async def render_tab(
+    request: Request, state: AppState, row: CollectionRow, tab: str, context: dict[str, Any]
+) -> str:
     """The HTML of one tab panel (a string, so the page template can include it)."""
     if tab == "documents":
-        extra = await documents_context(state, row, status=request.query_params.get("status"), q=request.query_params.get("q"), cursor=None)
+        extra = await documents_context(
+            state,
+            row,
+            status=request.query_params.get("status"),
+            q=request.query_params.get("q"),
+            cursor=None,
+        )
         name = "partials/tab_documents.html"
     elif tab == "sources":
         extra = await sources_context(state, row)
@@ -109,10 +145,18 @@ async def tab(request: Request, state: State, ref: str, tab: str) -> Response:
     row = await load_pipeline(state, ref)
     context = await detail_context(state, row)
     if tab == "documents":
-        extra = await documents_context(state, row, status=request.query_params.get("status"), q=request.query_params.get("q"), cursor=None)
+        extra = await documents_context(
+            state,
+            row,
+            status=request.query_params.get("status"),
+            q=request.query_params.get("q"),
+            cursor=None,
+        )
         return fragment(request, "partials/tab_documents.html", **{**context, **extra})
     if tab == "sources":
-        return fragment(request, "partials/tab_sources.html", **{**context, **await sources_context(state, row)})
+        return fragment(
+            request, "partials/tab_sources.html", **{**context, **await sources_context(state, row)}
+        )
     if tab == "jobs":
         return fragment(request, "partials/tab_jobs.html", **{**context, **await jobs_context(state, row)})
     raise NotFound(f"No tab '{tab}'")
@@ -120,11 +164,19 @@ async def tab(request: Request, state: State, ref: str, tab: str) -> Response:
 
 @router.get("/documents", response_class=HTMLResponse)
 async def documents_rows(
-    request: Request, state: State, ref: str, status: str = "", q: str = "", cursor: str | None = None, list_only: Annotated[str | None, Query()] = None
+    request: Request,
+    state: State,
+    ref: str,
+    status: str = "",
+    q: str = "",
+    cursor: str | None = None,
+    list_only: Annotated[str | None, Query()] = None,
 ) -> Response:
     """The table of documents (filters and "load more" swap this)."""
     row = await load_pipeline(state, ref)
-    context = await documents_context(state, row, status=status if status in ("processing", "ready", "failed") else None, q=q, cursor=cursor)
+    context = await documents_context(
+        state, row, status=status if status in ("processing", "ready", "failed") else None, q=q, cursor=cursor
+    )
     name = "partials/document_rows.html" if cursor else "partials/document_table.html"
     return fragment(request, name, **context)
 
@@ -142,13 +194,30 @@ async def upload(
         parsed = parse_metadata_field(metadata)
         data = await file.read(state.settings.max_upload_bytes + 1)
         outcome = await state.documents.upload(
-            UI_KEY, row, filename=file.filename or "document", declared_type=file.content_type, data=data, metadata=parsed
+            UI_KEY,
+            row,
+            filename=file.filename or "document",
+            declared_type=file.content_type,
+            data=data,
+            metadata=parsed,
         )
     except ApiError as exc:
-        detail = "; ".join(d["message"] for d in exc.details) if isinstance(exc.details, list) and exc.details else ""
-        return JSONResponse({"ok": False, "code": exc.code, "message": exc.message + (f" ({detail})" if detail else "")}, status_code=exc.status)
+        detail = (
+            "; ".join(d["message"] for d in exc.details)
+            if isinstance(exc.details, list) and exc.details
+            else ""
+        )
+        return JSONResponse(
+            {"ok": False, "code": exc.code, "message": exc.message + (f" ({detail})" if detail else "")},
+            status_code=exc.status,
+        )
     return JSONResponse(
-        {"ok": True, "duplicate": outcome.duplicate, "document_id": outcome.document.id, "status": outcome.document.status},
+        {
+            "ok": True,
+            "duplicate": outcome.duplicate,
+            "document_id": outcome.document.id,
+            "status": outcome.document.status,
+        },
         status_code=200 if outcome.duplicate else 202,
     )
 
@@ -161,7 +230,9 @@ async def document_drawer(request: Request, state: State, ref: str, document: st
         if doc is None:
             raise NotFound(f"No document '{document}'", code="DOCUMENT_NOT_FOUND")
         chunks = await repo.list_chunks(session, doc.id, 40)
-    return fragment(request, "partials/document_drawer.html", row=row, doc=doc, chunks=chunks[:40], more=len(chunks) > 40)
+    return fragment(
+        request, "partials/document_drawer.html", row=row, doc=doc, chunks=chunks[:40], more=len(chunks) > 40
+    )
 
 
 @router.delete("/documents/{document}")
@@ -187,7 +258,12 @@ async def reindex(request: Request, state: State, ref: str, document: str) -> Re
         fresh = await repo.get_document(session, row.id, document)
         sources = {s.id: s.name for s in await repo.list_sources(session, row.id, 100)}
     return fragment(
-        request, "partials/document_row.html", headers=toast_header(f"Reindexing {doc.title}."), row=row, d=fresh, source_names=sources
+        request,
+        "partials/document_row.html",
+        headers=toast_header(f"Reindexing {doc.title}."),
+        row=row,
+        d=fresh,
+        source_names=sources,
     )
 
 
@@ -229,23 +305,49 @@ async def create_source(
     except json.JSONDecodeError:
         rule_list, default_map = [], {}
     form: dict[str, Any] = {
-        "type": type, "name": name.strip(), "path": path, "include": include, "exclude": exclude, "base_url": base_url,
-        "max_pages": max_pages, "max_depth": max_depth, "same_origin": same_origin is not None, "delete_missing": delete_missing is not None,
+        "type": type,
+        "name": name.strip(),
+        "path": path,
+        "include": include,
+        "exclude": exclude,
+        "base_url": base_url,
+        "max_pages": max_pages,
+        "max_depth": max_depth,
+        "same_origin": same_origin is not None,
+        "delete_missing": delete_missing is not None,
         "rules": rule_list,
-        "rules_seed": [[r.get("path_regex", ""), k, v] for r in rule_list if isinstance(r, dict) for k, v in (r.get("set") or {}).items()],
+        "rules_seed": [
+            [r.get("path_regex", ""), k, v]
+            for r in rule_list
+            if isinstance(r, dict)
+            for k, v in (r.get("set") or {}).items()
+        ],
         "defaults_seed": [[k, ", ".join(v) if isinstance(v, list) else v] for k, v in default_map.items()],
     }
     try:
         if type == "folder":
-            config: dict[str, Any] = {"path": path.strip(), "include": _lines(include) or ["*"], "exclude": _lines(exclude)}
+            config: dict[str, Any] = {
+                "path": path.strip(),
+                "include": _lines(include) or ["*"],
+                "exclude": _lines(exclude),
+            }
         else:
             try:
-                config = {"base_url": base_url.strip(), "max_pages": int(max_pages), "max_depth": int(max_depth), "same_origin": same_origin is not None, "include": _lines(include)}
+                config = {
+                    "base_url": base_url.strip(),
+                    "max_pages": int(max_pages),
+                    "max_depth": int(max_depth),
+                    "same_origin": same_origin is not None,
+                    "include": _lines(include),
+                }
             except ValueError:
                 raise ValidationFailed.field("config.max_pages", "Enter whole numbers") from None
-        normalized = {k: ([x.strip() for x in v.split(",") if x.strip()] if isinstance(v, str) and "," in v else v) for k, v in default_map.items()}
+        normalized = {
+            k: ([x.strip() for x in v.split(",") if x.strip()] if isinstance(v, str) and "," in v else v)
+            for k, v in default_map.items()
+        }
         body = SourceCreate(
-            type=type,  # type: ignore[arg-type]
+            type=type,
             name=name.strip(),
             config=config,
             metadata_rules=rule_list,
@@ -257,7 +359,9 @@ async def create_source(
         errors: dict[str, str] = {}
         if isinstance(exc.details, list):
             for detail in exc.details:
-                errors.setdefault(str(detail["field"]).replace("config.", "").split("[")[0].split(".")[0], detail["message"])
+                errors.setdefault(
+                    str(detail["field"]).replace("config.", "").split("[")[0].split(".")[0], detail["message"]
+                )
         else:
             errors["form"] = exc.message
         if exc.code == "SOURCE_EXISTS":
@@ -265,11 +369,18 @@ async def create_source(
         context = await sources_context(state, row, form=form, errors=errors or {"form": exc.message})
         return fragment(request, "partials/source_list.html", status_code=422, open_form=True, **context)
     context = await sources_context(state, row)
-    return fragment(request, "partials/source_list.html", headers=toast_header(f"Source {name.strip()} created."), **context)
+    return fragment(
+        request,
+        "partials/source_list.html",
+        headers=toast_header(f"Source {name.strip()} created."),
+        **context,
+    )
 
 
 @router.post("/sources/test-rule", response_class=HTMLResponse)
-async def test_rule(request: Request, ref: str, path: Annotated[str, Form()] = "", rules: Annotated[str, Form()] = "[]") -> Response:
+async def test_rule(
+    request: Request, ref: str, path: Annotated[str, Form()] = "", rules: Annotated[str, Form()] = "[]"
+) -> Response:
     try:
         parsed = validate_rules(json.loads(rules or "[]"))
         found = apply_rules(parsed, path.strip()) if parsed else {}
@@ -278,7 +389,14 @@ async def test_rule(request: Request, ref: str, path: Annotated[str, Form()] = "
         found, error = {}, (exc.message if isinstance(exc, ValidationFailed) else "The rules are not valid")
         if isinstance(exc, ValidationFailed) and exc.details:
             error = exc.details[0]["message"]
-    return fragment(request, "partials/rule_result.html", found=found, error=error, path=path.strip(), has_rules=bool(rules and rules != "[]"))
+    return fragment(
+        request,
+        "partials/rule_result.html",
+        found=found,
+        error=error,
+        path=path.strip(),
+        has_rules=bool(rules and rules != "[]"),
+    )
 
 
 @router.post("/sources/{source}/sync", response_class=HTMLResponse)
@@ -288,14 +406,24 @@ async def sync_source(request: Request, state: State, ref: str, source: str) -> 
     row = await load_pipeline(state, ref)
     await api_sources.sync_source(ref, source, state, UI_KEY)
     context = await detail_context(state, row)
-    return fragment(request, "partials/tab_jobs.html", headers=toast_header("Sync queued."), **{**context, **await jobs_context(state, row)})
+    return fragment(
+        request,
+        "partials/tab_jobs.html",
+        headers=toast_header("Sync queued."),
+        **{**context, **await jobs_context(state, row)},
+    )
 
 
 @router.delete("/sources/{source}", response_class=HTMLResponse)
 async def delete_source(request: Request, state: State, ref: str, source: str) -> Response:
     row = await load_pipeline(state, ref)
     await api_sources.delete_source(ref, source, state, UI_KEY)
-    return fragment(request, "partials/source_list.html", headers=toast_header("Source deleted. Its documents stay in the pipeline."), **await sources_context(state, row))
+    return fragment(
+        request,
+        "partials/source_list.html",
+        headers=toast_header("Source deleted. Its documents stay in the pipeline."),
+        **await sources_context(state, row),
+    )
 
 
 # ---------------------------------------------------------------------------------------------- jobs

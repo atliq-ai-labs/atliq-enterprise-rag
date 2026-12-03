@@ -84,7 +84,9 @@ def pg_admin_url() -> Iterator[str]:
     try:
         from testcontainers.postgres import PostgresContainer
 
-        container = PostgresContainer(PGVECTOR_IMAGE, username="rag", password="rag", dbname="postgres", driver=None)
+        container = PostgresContainer(
+            PGVECTOR_IMAGE, username="rag", password="rag", dbname="postgres", driver=None
+        )
         container.start()
     except Exception as exc:  # no Docker, or the image is not available locally
         pytest.skip(f"no PostgreSQL with pgvector available: {type(exc).__name__}: {str(exc)[:120]}")
@@ -121,7 +123,9 @@ def database_url(pg_admin_url: str) -> Iterator[str]:
 def clean_database(database_url: str) -> str:
     import psycopg
 
-    with psycopg.connect(database_url.replace("postgresql+psycopg://", "postgresql://"), autocommit=True) as conn:
+    with psycopg.connect(
+        database_url.replace("postgresql+psycopg://", "postgresql://"), autocommit=True
+    ) as conn:
         conn.execute("TRUNCATE collections, query_log, ingest_jobs RESTART IDENTITY CASCADE")
     return database_url
 
@@ -184,7 +188,9 @@ class Api:
     async def delete(self, path: str, key: str | None = ADMIN_KEY, **kw: Any) -> httpx.Response:
         return await self.call("DELETE", path, key, **kw)
 
-    async def create_collection(self, name: str = "docs", key: str = ADMIN_KEY, **body: Any) -> dict[str, Any]:
+    async def create_collection(
+        self, name: str = "docs", key: str = ADMIN_KEY, **body: Any
+    ) -> dict[str, Any]:
         response = await self.post("/v1/collections", key, json={"name": name, **body})
         assert response.status_code == 201, response.text
         return dict(response.json())
@@ -208,7 +214,10 @@ class Api:
         if title is not None:
             fields["title"] = title
         return await self.post(
-            f"/v1/collections/{collection}/documents", key, files={"file": (filename, data)}, data=fields or None
+            f"/v1/collections/{collection}/documents",
+            key,
+            files={"file": (filename, data)},
+            data=fields or None,
         )
 
     async def ingest(self, collection: str, filename: str, **kw: Any) -> dict[str, Any]:

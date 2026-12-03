@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, File, Form, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
@@ -20,10 +20,16 @@ __all__ = ["router"]
 
 router = APIRouter(prefix="/v1/collections/{collection}", tags=["documents"])
 
-_COMMON = {
+_COMMON: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "Missing or unknown API key (`INVALID_API_KEY`)."},
-    403: {"model": ErrorResponse, "description": "The key's role does not allow the operation (`FORBIDDEN`)."},
-    404: {"model": ErrorResponse, "description": "No such collection or document (`COLLECTION_NOT_FOUND`, `DOCUMENT_NOT_FOUND`)."},
+    403: {
+        "model": ErrorResponse,
+        "description": "The key's role does not allow the operation (`FORBIDDEN`).",
+    },
+    404: {
+        "model": ErrorResponse,
+        "description": "No such collection or document (`COLLECTION_NOT_FOUND`, `DOCUMENT_NOT_FOUND`).",
+    },
 }
 
 
@@ -42,9 +48,18 @@ async def _document(state: AppState, collection_id: str, document_id: str) -> Do
     response_model=UploadResult,
     responses={
         **_COMMON,
-        200: {"model": UploadResult, "description": "The same file is already in the collection: `duplicate` is true and nothing is re-indexed."},
-        413: {"model": ErrorResponse, "description": "The file is larger than `MAX_UPLOAD_MB` (`PAYLOAD_TOO_LARGE`)."},
-        415: {"model": ErrorResponse, "description": "The file type is not supported (`UNSUPPORTED_MEDIA_TYPE`)."},
+        200: {
+            "model": UploadResult,
+            "description": "The same file is already in the collection: `duplicate` is true and nothing is re-indexed.",
+        },
+        413: {
+            "model": ErrorResponse,
+            "description": "The file is larger than `MAX_UPLOAD_MB` (`PAYLOAD_TOO_LARGE`).",
+        },
+        415: {
+            "model": ErrorResponse,
+            "description": "The file type is not supported (`UNSUPPORTED_MEDIA_TYPE`).",
+        },
         422: {"model": ErrorResponse},
     },
 )
@@ -53,9 +68,16 @@ async def upload_document(
     state: State,
     key: Editor,
     file: Annotated[UploadFile, File(description="PDF, DOCX, XLSX, HTML, Markdown or plain text.")],
-    metadata: Annotated[str | None, Form(description="A JSON object string. Values are strings or lists of strings.")] = None,
+    metadata: Annotated[
+        str | None, Form(description="A JSON object string. Values are strings or lists of strings.")
+    ] = None,
     title: Annotated[str | None, Form()] = None,
-    external_id: Annotated[str | None, Form(description="A stable id from the source. A changed file with the same external_id replaces the document in place.")] = None,
+    external_id: Annotated[
+        str | None,
+        Form(
+            description="A stable id from the source. A changed file with the same external_id replaces the document in place."
+        ),
+    ] = None,
 ) -> Response:
     """Stores the file and queues an ingestion job (202 with `{document, job}`). An identical file (the same SHA-256) returns
     200 with the existing document and `"duplicate": true`."""
@@ -64,7 +86,9 @@ async def upload_document(
     limit = state.settings.max_upload_bytes
     data = await file.read(limit + 1)
     if len(data) > limit:
-        raise PayloadTooLarge(f"The file is larger than the upload limit of {state.settings.max_upload_mb} MB")
+        raise PayloadTooLarge(
+            f"The file is larger than the upload limit of {state.settings.max_upload_mb} MB"
+        )
     outcome = await state.documents.upload(
         key,
         row,
@@ -97,7 +121,11 @@ async def list_documents(
     """Newest first. Metadata filters are query parameters named `filter.<key>=<value>` (the field equals the value, or is a
     list that contains it)."""
     row = await load_collection(state, key, collection)
-    metadata = {k[len("filter.") :]: v for k, v in request.query_params.multi_items() if k.startswith("filter.") and len(k) > 7}
+    metadata = {
+        k[len("filter.") :]: v
+        for k, v in request.query_params.multi_items()
+        if k.startswith("filter.") and len(k) > 7
+    }
     before = decode_cursor(cursor)
     async with state.db.session() as session:
         rows = await repo.list_documents(
@@ -127,7 +155,12 @@ async def delete_document(collection: str, document: str, state: State, key: Edi
     return Response(status_code=204)
 
 
-@router.get("/documents/{document}/chunks", summary="A document's chunks", response_model=Page[ChunkOut], responses=_COMMON)
+@router.get(
+    "/documents/{document}/chunks",
+    summary="A document's chunks",
+    response_model=Page[ChunkOut],
+    responses=_COMMON,
+)
 async def list_chunks(
     collection: str,
     document: str,

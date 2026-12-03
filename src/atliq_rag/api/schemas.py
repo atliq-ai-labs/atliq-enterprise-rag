@@ -101,10 +101,18 @@ class KeysReloaded(_Out):
 class CollectionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: str = Field(min_length=1, max_length=64, description="Unique name: letters, digits, `_` and `-`, at most 40 characters.")
+    name: str = Field(
+        min_length=1,
+        max_length=64,
+        description="Unique name: letters, digits, `_` and `-`, at most 40 characters.",
+    )
     description: str | None = Field(default=None, max_length=1000)
-    chunk_max_tokens: int | None = Field(default=None, ge=8, description="Default 480; `chunk_max_tokens + 32` must not exceed 512.")
-    chunk_overlap_tokens: int | None = Field(default=None, ge=0, description="Default 64; smaller than the chunk size.")
+    chunk_max_tokens: int | None = Field(
+        default=None, ge=8, description="Default 480; `chunk_max_tokens + 32` must not exceed 512."
+    )
+    chunk_overlap_tokens: int | None = Field(
+        default=None, ge=0, description="Default 64; smaller than the chunk size."
+    )
     settings: dict[str, Any] | None = Field(
         default=None,
         description='Retrieval and answer defaults: `{"retrieval": {"mode", "top_k"}, "answer": {"model", "instructions"}}`.',
@@ -183,7 +191,7 @@ class DocumentOut(_Out):
             bytes=row.bytes,
             page_count=row.page_count,
             metadata=dict(row.metadata_),
-            status=row.status,  # type: ignore[arg-type]
+            status=row.status,
             error=row.error,
             created_at=iso_required(row.created_at),
             updated_at=iso_required(row.updated_at),
@@ -237,10 +245,10 @@ class JobOut(_Out):
         return cls(
             id=row.id,
             collection_id=row.collection_id,
-            kind=row.kind,  # type: ignore[arg-type]
+            kind=row.kind,
             source_id=row.source_id,
             document_id=row.document_id,
-            status=row.status,  # type: ignore[arg-type]
+            status=row.status,
             created_by=row.created_by,
             total=row.total,
             processed=row.processed,
@@ -273,7 +281,8 @@ class SourceCreate(BaseModel):
         )
     )
     metadata_rules: list[dict[str, Any]] = Field(
-        default_factory=list, description='`[{"path_regex": "...", "set": {"key": "value or $1"}}]`, evaluated against the item path.'
+        default_factory=list,
+        description='`[{"path_regex": "...", "set": {"key": "value or $1"}}]`, evaluated against the item path.',
     )
     metadata_defaults: dict[str, Any] = Field(default_factory=dict)
     delete_missing: bool = False
@@ -296,7 +305,7 @@ class SourceOut(_Out):
         return cls(
             id=row.id,
             collection_id=row.collection_id,
-            type=row.type,  # type: ignore[arg-type]
+            type=row.type,
             name=row.name,
             config=dict(row.config),
             metadata_rules=list(row.metadata_rules),
@@ -314,8 +323,12 @@ class QueryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     query: str = Field(min_length=1, max_length=4000)
-    mode: Mode | None = Field(default=None, description="Default: the collection's retrieval setting (`hybrid`).")
-    top_k: int | None = Field(default=None, ge=1, le=50, description="Default: the collection's retrieval setting (8).")
+    mode: Mode | None = Field(
+        default=None, description="Default: the collection's retrieval setting (`hybrid`)."
+    )
+    top_k: int | None = Field(
+        default=None, ge=1, le=50, description="Default: the collection's retrieval setting (8)."
+    )
     filters: dict[str, Any] | None = Field(
         default=None,
         description='Metadata filters: `{"key": "value"}`, `{"key": {"any_of": [...]}}` or `{"key": {"in": [...]}}`; all must hold.',
@@ -350,7 +363,11 @@ class AnswerRequest(BaseModel):
     top_k: int | None = Field(default=None, ge=1, le=50)
     mode: Mode | None = None
     filters: dict[str, Any] | None = None
-    model: str | None = Field(default=None, max_length=200, description="Default: the collection's answer setting, then `LLM_MODEL`.")
+    model: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Default: the collection's answer setting, then `LLM_MODEL`.",
+    )
     instructions: str | None = Field(default=None, max_length=4000, description="Added to the system prompt.")
 
 
@@ -403,7 +420,7 @@ class QueryLogEntry(_Out):
             key_name=row.key_name,
             role=row.role,
             collection_id=row.collection_id,
-            kind=row.kind,  # type: ignore[arg-type]
+            kind=row.kind,
             query=row.query,
             mode=row.mode,
             filters=row.filters,

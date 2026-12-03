@@ -29,8 +29,8 @@ __all__ = [
     "get_collection",
     "get_document",
     "get_job",
-    "job_counts",
     "get_source",
+    "job_counts",
     "list_chunks",
     "list_collections",
     "list_documents",
@@ -63,7 +63,9 @@ async def get_collection(session: AsyncSession, ref: str) -> CollectionRow | Non
     row = await session.get(CollectionRow, ref)
     if row is not None:
         return row
-    return (await session.execute(select(CollectionRow).where(CollectionRow.name == ref))).scalar_one_or_none()
+    return (
+        await session.execute(select(CollectionRow).where(CollectionRow.name == ref))
+    ).scalar_one_or_none()
 
 
 def _granted(stmt: Any, key: ApiKey) -> Any:
@@ -91,12 +93,16 @@ async def collection_counts(session: AsyncSession, ids: Sequence[str]) -> dict[s
     if not ids:
         return out
     docs = await session.execute(
-        select(DocumentRow.collection_id, func.count()).where(DocumentRow.collection_id.in_(ids)).group_by(DocumentRow.collection_id)
+        select(DocumentRow.collection_id, func.count())
+        .where(DocumentRow.collection_id.in_(ids))
+        .group_by(DocumentRow.collection_id)
     )
     for cid, n in docs:
         out[cid] = (int(n), out[cid][1])
     chunks = await session.execute(
-        select(ChunkRow.collection_id, func.count()).where(ChunkRow.collection_id.in_(ids)).group_by(ChunkRow.collection_id)
+        select(ChunkRow.collection_id, func.count())
+        .where(ChunkRow.collection_id.in_(ids))
+        .group_by(ChunkRow.collection_id)
     )
     for cid, n in chunks:
         out[cid] = (out[cid][0], int(n))
@@ -143,7 +149,11 @@ async def update_collection(
 
 async def delete_collection(session: AsyncSession, collection_id: str) -> list[str]:
     """Delete a collection with everything in it; returns the ids of its documents (their files go too)."""
-    ids = list((await session.execute(select(DocumentRow.id).where(DocumentRow.collection_id == collection_id))).scalars())
+    ids = list(
+        (
+            await session.execute(select(DocumentRow.id).where(DocumentRow.collection_id == collection_id))
+        ).scalars()
+    )
     await session.execute(delete(CollectionRow).where(CollectionRow.id == collection_id))
     return ids
 
@@ -186,7 +196,12 @@ async def get_source(session: AsyncSession, collection_id: str, source_id: str) 
 async def list_sources(
     session: AsyncSession, collection_id: str, limit: int, after_id: str | None = None
 ) -> list[SourceRow]:
-    stmt = select(SourceRow).where(SourceRow.collection_id == collection_id).order_by(SourceRow.id).limit(limit + 1)
+    stmt = (
+        select(SourceRow)
+        .where(SourceRow.collection_id == collection_id)
+        .order_by(SourceRow.id)
+        .limit(limit + 1)
+    )
     if after_id is not None:
         stmt = stmt.where(SourceRow.id > after_id)
     return list((await session.execute(stmt)).scalars())
@@ -204,13 +219,21 @@ async def get_document(session: AsyncSession, collection_id: str, document_id: s
     return row if row is not None and row.collection_id == collection_id else None
 
 
-async def document_by_hash(session: AsyncSession, collection_id: str, content_hash: str) -> DocumentRow | None:
-    stmt = select(DocumentRow).where(DocumentRow.collection_id == collection_id, DocumentRow.content_hash == content_hash)
+async def document_by_hash(
+    session: AsyncSession, collection_id: str, content_hash: str
+) -> DocumentRow | None:
+    stmt = select(DocumentRow).where(
+        DocumentRow.collection_id == collection_id, DocumentRow.content_hash == content_hash
+    )
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
-async def document_by_external_id(session: AsyncSession, collection_id: str, external_id: str) -> DocumentRow | None:
-    stmt = select(DocumentRow).where(DocumentRow.collection_id == collection_id, DocumentRow.external_id == external_id)
+async def document_by_external_id(
+    session: AsyncSession, collection_id: str, external_id: str
+) -> DocumentRow | None:
+    stmt = select(DocumentRow).where(
+        DocumentRow.collection_id == collection_id, DocumentRow.external_id == external_id
+    )
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
@@ -247,13 +270,17 @@ async def create_document(
 
 async def set_document_processing(session: AsyncSession, document_id: str) -> None:
     await session.execute(
-        update(DocumentRow).where(DocumentRow.id == document_id).values(status="processing", error=None, updated_at=now())
+        update(DocumentRow)
+        .where(DocumentRow.id == document_id)
+        .values(status="processing", error=None, updated_at=now())
     )
 
 
 async def set_document_failed(session: AsyncSession, document_id: str, error: str) -> None:
     await session.execute(
-        update(DocumentRow).where(DocumentRow.id == document_id).values(status="failed", error=error[:2000], updated_at=now())
+        update(DocumentRow)
+        .where(DocumentRow.id == document_id)
+        .values(status="failed", error=error[:2000], updated_at=now())
     )
 
 
@@ -282,7 +309,9 @@ async def list_documents(
     if title_contains:
         escaped = title_contains.replace("!", "!!").replace("%", "!%").replace("_", "!_")
         pattern = f"%{escaped}%"
-        stmt = stmt.where(DocumentRow.title.ilike(pattern, escape="!") | DocumentRow.external_id.ilike(pattern, escape="!"))
+        stmt = stmt.where(
+            DocumentRow.title.ilike(pattern, escape="!") | DocumentRow.external_id.ilike(pattern, escape="!")
+        )
     if status:
         stmt = stmt.where(DocumentRow.status == status)
     if source_id:
@@ -294,7 +323,9 @@ async def list_documents(
     return list((await session.execute(stmt.order_by(DocumentRow.id.desc()).limit(limit + 1))).scalars())
 
 
-async def list_chunks(session: AsyncSession, document_id: str, limit: int, after_ord: int | None = None) -> list[ChunkRow]:
+async def list_chunks(
+    session: AsyncSession, document_id: str, limit: int, after_ord: int | None = None
+) -> list[ChunkRow]:
     stmt = select(ChunkRow).where(ChunkRow.document_id == document_id).order_by(ChunkRow.ord).limit(limit + 1)
     if after_ord is not None:
         stmt = stmt.where(ChunkRow.ord > after_ord)
@@ -304,7 +335,9 @@ async def list_chunks(session: AsyncSession, document_id: str, limit: int, after
 async def job_counts(session: AsyncSession, collection_id: str) -> dict[str, int]:
     """``{status: number of jobs}`` of a collection."""
     rows = await session.execute(
-        select(IngestJobRow.status, func.count()).where(IngestJobRow.collection_id == collection_id).group_by(IngestJobRow.status)
+        select(IngestJobRow.status, func.count())
+        .where(IngestJobRow.collection_id == collection_id)
+        .group_by(IngestJobRow.status)
     )
     return {status: int(n) for status, n in rows}
 
@@ -312,13 +345,17 @@ async def job_counts(session: AsyncSession, collection_id: str) -> dict[str, int
 async def status_counts(session: AsyncSession, collection_id: str) -> dict[str, int]:
     """``{status: number of documents}`` of a collection."""
     rows = await session.execute(
-        select(DocumentRow.status, func.count()).where(DocumentRow.collection_id == collection_id).group_by(DocumentRow.status)
+        select(DocumentRow.status, func.count())
+        .where(DocumentRow.collection_id == collection_id)
+        .group_by(DocumentRow.status)
     )
     return {status: int(n) for status, n in rows}
 
 
 async def total_documents_bytes(session: AsyncSession, collection_id: str) -> int:
-    stmt = select(func.coalesce(func.sum(DocumentRow.bytes), 0)).where(DocumentRow.collection_id == collection_id)
+    stmt = select(func.coalesce(func.sum(DocumentRow.bytes), 0)).where(
+        DocumentRow.collection_id == collection_id
+    )
     return int((await session.execute(stmt)).scalar_one())
 
 
@@ -463,7 +500,11 @@ async def recent_query_texts(session: AsyncSession, collection_id: str, limit: i
     """Distinct recent query texts of a collection, newest first (no results, no key names)."""
     stmt = (
         select(QueryLogRow.query, func.max(QueryLogRow.id).label("last"))
-        .where(QueryLogRow.collection_id == collection_id, QueryLogRow.query.is_not(None), QueryLogRow.error.is_(None))
+        .where(
+            QueryLogRow.collection_id == collection_id,
+            QueryLogRow.query.is_not(None),
+            QueryLogRow.error.is_(None),
+        )
         .group_by(QueryLogRow.query)
         .order_by(text("last DESC"))
         .limit(limit)

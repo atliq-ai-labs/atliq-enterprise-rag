@@ -77,7 +77,7 @@ pipe = rag.pipeline("handbook")
 pipe.hooks.pre_query.append(
     MandatoryFilters(lambda ctx: {"allowed_roles": {"any_of": [*ctx.principal.roles, "public"]}})
 )
-ctx = PipelineContext(principal=Principal("u7", roles=["staff"]))      # from your authentication layer
+ctx = PipelineContext(principal=Principal("u7", roles=["staff"]))  # from your authentication layer
 hits = await pipe.query("what is the salary band for level 4?", ctx=ctx)
 ```
 
