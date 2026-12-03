@@ -1,0 +1,16 @@
+<form id="export-form" hx-get="/ui/pipelines/{{ row.id }}/export/files" hx-trigger="change" hx-target="#export-files" hx-swap="innerHTML" hx-boost="false" onsubmit="return false">
+  <div class="au-modal__header"><div class="au-modal__titles"><span class="au-modal__eyebrow">Export as code</span><h2 class="au-modal__title" id="export-title">{{ row.name }} as a project</h2></div><button type="button" class="au-btn au-btn--ghost au-btn--icon au-btn--sm au-modal__close" aria-label="Close" data-dialog-close><span class="au-ic au-ic--cross" aria-hidden="true"></span></button></div>
+  <div class="au-modal__body">
+    <p class="au-text-sm au-secondary" style="margin-top:0">A repository that runs the same engine with the same settings: the pipeline spec, code, tests, a Dockerfile, a compose file and CI. API keys and the model endpoint's key are never included.</p>
+    <div class="rag-stack" style="gap:12px;margin:16px 0">
+      <label class="au-switch"><input type="checkbox" role="switch" class="au-switch__input" name="include_documents"><span class="au-switch__label">Include the documents (the stored originals, under data/)</span></label>
+      <label class="au-switch"><input type="checkbox" role="switch" class="au-switch__input" name="include_queries"><span class="au-switch__label">Include recent queries (up to 20 texts, for the generated tests)</span></label>
+    </div>
+    <span class="au-caption">Files in the export</span>
+    <div id="export-files" class="au-mt-2" aria-live="polite">{% include "partials/export_files.html" %}</div>
+  </div>
+  <div class="au-modal__footer">
+    <button type="button" class="au-btn au-btn--ghost" data-dialog-close>Close</button>
+    <a class="au-btn au-btn--primary au-btn--arrow" id="export-download" href="/ui/pipelines/{{ row.id }}/export.zip" download data-export-base="/ui/pipelines/{{ row.id }}/export.zip" hx-boost="false">Download the project</a>
+  </div>
+</form>

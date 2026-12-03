@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_header %}
+{% block content %}
+<div class="au-container au-page">
+  <nav class="au-breadcrumb" aria-label="Breadcrumb" style="padding-top:24px"><ol><li><a href="/ui/pipelines">Pipelines</a></li><li><a href="/ui/pipelines/{{ row.id }}" aria-current="page">{{ row.name }}</a></li></ol></nav>
+
+  <div class="au-page-header" style="padding-top:24px">
+    <div class="au-page-header__main">
+      <span class="au-page-header__eyebrow">02 — Pipeline</span>
+      <h1 class="au-page-header__title">{{ row.name }}</h1>
+      <p class="au-page-header__desc">{{ row.description or 'No description yet.' }}</p>
+    </div>
+    <div class="au-page-header__actions">
+      <a class="au-btn au-btn--secondary" href="/ui/search?pipeline={{ row.name }}">Search</a>
+      <button type="button" class="au-btn au-btn--secondary" data-dialog-open="export-dialog" hx-get="/ui/pipelines/{{ row.id }}/export" hx-target="#export-dialog-body" hx-swap="innerHTML" data-skeleton-target>Export as code</button>
+      <button type="button" class="au-btn au-btn--primary au-btn--arrow" hx-post="/ui/pipelines/{{ row.id }}/ingest" hx-target="#tabpanel" hx-swap="innerHTML" hx-boost="false">Run ingestion</button>
+    </div>
+  </div>
+
+  <div class="au-stat-grid au-stat-grid--sm rag-stats">
+    <div class="au-stat"><span class="au-stat__label">Documents</span><span class="au-stat__value">{{ documents | number }}</span><span class="au-stat__note">{{ doc_status.get('failed', 0) }} failed · {{ doc_status.get('processing', 0) }} processing</span></div>
+    <div class="au-stat"><span class="au-stat__label">Chunks</span><span class="au-stat__value">{{ chunks | number }}</span><span class="au-stat__note">{{ row.chunk_max_tokens }} max tokens</span></div>
+    <div class="au-stat"><span class="au-stat__label">Embedding</span><span class="au-stat__value au-stat__value--mono">{{ row.embedding_model }}</span><span class="au-stat__note">{{ row.embedding_dim }} dimensions</span></div>
+    <div class="au-stat"><span class="au-stat__label">Identifier</span><span class="au-stat__value au-stat__value--mono" style="font-size:14px;overflow-wrap:anywhere">{{ row.id }}</span><span class="au-stat__note">used in the API paths</span></div>
+  </div>
+
+  <section class="rag-section" style="padding-top:0" aria-labelledby="stages-title">
+    <div class="au-section__head"><span class="au-section__num">01</span><h2 class="au-section__title" id="stages-title">Stages</h2><span class="au-section__aside">Select a stage for its settings and the SDK code</span></div>
+    <div class="rag-strip">
+      <ol class="au-stepper" aria-label="Pipeline stages">
+        {% for s in stages %}
+        <li class="au-step {{ 'is-done' if s.key != 'sources' or sources else 'is-pending' }}">
+          <button type="button" class="au-step__btn" data-stage="{{ s.key }}" aria-pressed="false" hx-get="/ui/pipelines/{{ row.id }}/stage/{{ s.key }}" hx-target="#stage-drawer" hx-swap="innerHTML" hx-boost="false">
+            <span class="au-step__marker"></span><span class="au-step__num">{{ '%02d' | format(loop.index) }}</span><span class="au-step__label">{{ s.label }}</span>
+            <span class="au-step__meta">{% if s.key == 'sources' %}{{ sources | length }} defined{% elif s.key == 'chunk' %}{{ row.chunk_max_tokens }} / {{ row.chunk_overlap_tokens }}{% elif s.key == 'embed' %}{{ row.embedding_dim }}-d{% elif s.key == 'index' %}{{ chunks | number }} rows{% elif s.key == 'retrieve' %}{{ row.settings.get('retrieval', {}).get('mode', 'hybrid') }}{% elif s.key == 'answer' %}cited{% elif s.key == 'parse' %}{{ settings.parser }}{% else %}rules{% endif %}</span>
+          </button>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+
+  <section class="rag-tabs" aria-labelledby="content-title">
+    <div class="au-section__head"><span class="au-section__num">02</span><h2 class="au-section__title" id="content-title">Content</h2></div>
+    <div class="au-tabs" role="tablist" aria-label="Pipeline content">
+      <button class="au-tab" role="tab" id="tab-documents" data-tab="documents" aria-selected="{{ 'true' if tab == 'documents' else 'false' }}" aria-controls="tabpanel" tabindex="{{ '0' if tab == 'documents' else '-1' }}" hx-get="/ui/pipelines/{{ row.id }}/tab/documents" hx-target="#tabpanel" hx-swap="innerHTML" hx-push-url="/ui/pipelines/{{ row.id }}?tab=documents" hx-boost="false">Documents<span class="au-tab__count">{{ documents }}</span></button>
+      <button class="au-tab" role="tab" id="tab-sources" data-tab="sources" aria-selected="{{ 'true' if tab == 'sources' else 'false' }}" aria-controls="tabpanel" tabindex="{{ '0' if tab == 'sources' else '-1' }}" hx-get="/ui/pipelines/{{ row.id }}/tab/sources" hx-target="#tabpanel" hx-swap="innerHTML" hx-push-url="/ui/pipelines/{{ row.id }}?tab=sources" hx-boost="false">Sources<span class="au-tab__count">{{ sources | length }}</span></button>
+      <button class="au-tab" role="tab" id="tab-jobs" data-tab="jobs" aria-selected="{{ 'true' if tab == 'jobs' else 'false' }}" aria-controls="tabpanel" tabindex="{{ '0' if tab == 'jobs' else '-1' }}" hx-get="/ui/pipelines/{{ row.id }}/tab/jobs" hx-target="#tabpanel" hx-swap="innerHTML" hx-push-url="/ui/pipelines/{{ row.id }}?tab=jobs" hx-boost="false">Jobs{% if jobs_active %}<span class="au-tab__count">{{ jobs_active }} active</span>{% elif jobs_total %}<span class="au-tab__count">{{ jobs_total }}</span>{% endif %}</button>
+    </div>
+    <div class="au-tabpanel rag-tabpanel" id="tabpanel" role="tabpanel" tabindex="0" data-skeleton="rows">{{ tab_html | safe }}</div>
+  </section>
+
+  <section class="rag-section" aria-labelledby="danger-title">
+    <div class="au-section__head"><span class="au-section__num">03</span><h2 class="au-section__title" id="danger-title">Remove</h2></div>
+    <div class="rag-row rag-row--between">
+      <p class="au-text-sm au-secondary" style="margin:0;max-width:60ch">Deleting a pipeline removes its documents, chunks, sources and jobs. API keys granted to <span class="rag-mono">{{ row.name }}</span> then answer 404.</p>
+      <button type="button" class="au-btn au-btn--danger" data-dialog-open="delete-pipeline">Delete pipeline</button>
+    </div>
+  </section>
+</div>
+
+<dialog class="au-modal" id="export-dialog" aria-labelledby="export-title">
+  <div class="au-modal__dialog au-modal__dialog--lg" id="export-dialog-body"><div class="au-modal__body"><div class="rag-skeleton" aria-busy="true"><span class="au-skeleton au-skeleton--title"></span><span class="au-skeleton au-skeleton--row"></span><span class="au-skeleton au-skeleton--row"></span></div></div></div>
+</dialog>
+
+<dialog class="au-modal" id="delete-pipeline" aria-labelledby="delete-title">
+  <div class="au-modal__dialog au-modal__dialog--sm" role="alertdialog">
+    <form hx-delete="/ui/pipelines/{{ row.id }}" hx-swap="none" hx-boost="false" data-confirm-name="{{ row.name }}" onsubmit="return false">
+      <div class="au-modal__header"><div class="au-modal__titles"><span class="au-modal__eyebrow">Delete pipeline</span><h2 class="au-modal__title" id="delete-title">Delete {{ row.name }}?</h2></div><button type="button" class="au-btn au-btn--ghost au-btn--icon au-btn--sm au-modal__close" aria-label="Close" data-dialog-close><span class="au-ic au-ic--cross" aria-hidden="true"></span></button></div>
+      <div class="au-modal__body">
+        <p class="au-text-sm">This removes {{ documents }} document{{ '' if documents == 1 else 's' }}, {{ chunks | number }} chunks and every source and job of this pipeline. It cannot be undone.</p>
+        <div class="au-field au-mt-4"><label class="au-field__label" for="delete-confirm">Type {{ row.name }} to confirm</label><input id="delete-confirm" name="confirm" class="au-input au-input--mono" autocomplete="off" spellcheck="false" data-confirm-input></div>
+      </div>
+      <div class="au-modal__footer"><button type="button" class="au-btn au-btn--ghost" data-dialog-close>Cancel</button><button type="submit" class="au-btn au-btn--danger" data-confirm-button disabled hx-delete="/ui/pipelines/{{ row.id }}" hx-include="closest form" hx-swap="none">! Delete pipeline</button></div>
+    </form>
+  </div>
+</dialog>
+{% endblock %}

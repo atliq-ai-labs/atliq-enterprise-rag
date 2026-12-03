@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_header %}
+{% block content %}
+<div class="au-container au-page">
+  {% call page_header("05 — Queries", "Queries", "and how they went.", "Every query, answer and MCP call, with its latency, the key that made it and the filters it carried. Newest first.") %}{% endcall %}
+  <form class="rag-toolbar" hx-get="/ui/queries" hx-target="#query-table" hx-swap="outerHTML" hx-trigger="change" hx-boost="false" onsubmit="return false">
+    <div class="au-field au-field--inline">
+      <label class="au-field__label" for="q-collection">Pipeline</label>
+      <select id="q-collection" name="collection" class="au-select au-select--sm">
+        <option value="">All pipelines</option>
+        {% for c in collections %}<option value="{{ c.id }}"{% if collection == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="au-segmented au-segmented--sm" role="radiogroup" aria-label="Kind">
+      {% for value, label in (('', 'All'), ('query', 'Query'), ('answer', 'Answer'), ('mcp', 'MCP')) %}
+      <label class="au-segmented__item"><input type="radio" name="kind" value="{{ value }}"{% if kind == value %} checked{% endif %}>{{ label }}</label>
+      {% endfor %}
+    </div>
+  </form>
+  {% include "partials/query_table.html" %}
+</div>
+{% endblock %}

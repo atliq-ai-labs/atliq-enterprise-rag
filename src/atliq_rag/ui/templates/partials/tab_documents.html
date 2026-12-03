@@ -1,0 +1,23 @@
+<div data-tab-active="documents">
+  <div class="rag-upload" data-upload-root>
+    <div class="rag-upload-grid">
+      <div>
+        <div class="au-dropzone" data-upload data-url="/ui/pipelines/{{ row.id }}/documents" data-refresh="/ui/pipelines/{{ row.id }}/documents" data-max-mb="{{ max_upload_mb }}">
+          <span class="au-dropzone__title">Drop files here</span>
+          <span class="au-dropzone__hint">PDF, DOCX, XLSX, HTML, Markdown or text, up to {{ max_upload_mb }} MB each</span>
+          <label class="au-btn au-btn--secondary au-mt-2" style="cursor:pointer">Choose files<input type="file" multiple class="au-sr-only" data-upload-input accept=".pdf,.docx,.xlsx,.html,.htm,.md,.markdown,.txt"></label>
+        </div>
+        <ul class="rag-file-list" aria-live="polite" aria-label="Uploads"></ul>
+      </div>
+      <div>
+        <span class="au-field__label" id="meta-label">Metadata for this upload</span>
+        <p class="rag-hint" style="margin:4px 0 10px">Attached to every file you add now. Commas separate several values, for example <span class="rag-mono">allowed_roles = staff, public</span>.</p>
+        <div class="rag-kv-editor" data-kv-editor="meta" data-seed="[]" role="group" aria-labelledby="meta-label">
+          <div class="rag-kv-rows rag-stack" style="gap:8px"></div>
+          <div><button type="button" class="au-btn au-btn--ghost au-btn--sm" data-kv-add>+ Add metadata</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% include "partials/document_table.html" %}
+</div>

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_header %}
+{% block content %}
+<div class="au-container au-page">
+  {% call page_header("01 — Pipelines", "Pipelines", "and the documents behind them.", "A pipeline is a set of documents and the stages that turn them into cited answers: sources, parse, chunk, metadata, embed, index, retrieve and answer.") %}
+    <button type="button" class="au-btn au-btn--primary au-btn--arrow" data-dialog-open="new-pipeline">New pipeline</button>
+  {% endcall %}
+
+  <div class="au-stat-grid rag-stats">
+    <div class="au-stat"><span class="au-stat__label">Pipelines</span><span class="au-stat__value">{{ stats.pipelines | number }}</span><span class="au-stat__note">collections you can search</span></div>
+    <div class="au-stat"><span class="au-stat__label">Documents</span><span class="au-stat__value">{{ stats.documents | number }}</span><span class="au-stat__note">indexed and in progress</span></div>
+    <div class="au-stat"><span class="au-stat__label">Chunks</span><span class="au-stat__value">{{ stats.chunks | number }}</span><span class="au-stat__note">searchable passages</span></div>
+    <div class="au-stat"><span class="au-stat__label">Queries today</span><span class="au-stat__value">{{ stats.queries_today | number }}</span><span class="au-stat__note">since 00:00 UTC</span></div>
+  </div>
+
+  {% if items %}
+  <section class="au-section" style="padding-top:0" aria-labelledby="all-pipelines">
+    <div class="au-section__head"><span class="au-section__num">01</span><h2 class="au-section__title" id="all-pipelines">All pipelines</h2><span class="au-section__aside">{{ items | length }} total</span></div>
+    <div class="au-list au-list--panel">
+      {% for item in items %}
+      <a class="au-list-row" href="/ui/pipelines/{{ item.row.id }}">
+        <span class="au-list-row__lead">{{ '%02d' | format(loop.index) }}</span>
+        <span class="au-list-row__main"><span class="au-list-row__title">{{ item.row.name }}</span><span class="au-list-row__desc">{{ item.row.description or 'No description.' }}</span></span>
+        <span class="rag-pipeline-meta"><span><b>{{ item.documents | number }}</b> docs</span><span><b>{{ item.chunks | number }}</b> chunks</span></span>
+        <span class="au-list-row__arrow" aria-hidden="true"></span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <div class="au-empty">
+    <div class="au-empty__body">
+      <span class="au-empty__eyebrow">Pipelines</span>
+      <h2 class="au-empty__title">No pipelines yet</h2>
+      <p class="au-empty__desc">Create a pipeline, then upload documents or point a source at a folder or a site. Within a minute you can search them and ask questions that cite their sources.</p>
+      <div class="au-empty__actions"><button type="button" class="au-btn au-btn--primary au-btn--arrow" data-dialog-open="new-pipeline">Create a pipeline</button><a class="au-btn au-btn--ghost" href="/ui/about/overview">Read the overview</a></div>
+    </div>
+    <div class="au-empty__art"><canvas data-au-halftone data-variant="field" data-cell="8" data-seed="12" aria-hidden="true"></canvas></div>
+  </div>
+  {% endif %}
+</div>
+
+<dialog class="au-modal" id="new-pipeline" aria-labelledby="new-pipeline-title">
+  <div class="au-modal__dialog">
+    <div class="au-modal__header"><div class="au-modal__titles"><span class="au-modal__eyebrow">New pipeline</span><h2 class="au-modal__title" id="new-pipeline-title">Create a pipeline</h2></div><button type="button" class="au-btn au-btn--ghost au-btn--icon au-btn--sm au-modal__close" aria-label="Close" data-dialog-close><span class="au-ic au-ic--cross" aria-hidden="true"></span></button></div>
+    {% include "partials/new_pipeline_form.html" %}
+  </div>
+</dialog>
+{% endblock %}

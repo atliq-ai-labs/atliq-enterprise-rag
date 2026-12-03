@@ -1,0 +1,116 @@
+{% from "macros.html" import field_error, meta_chips %}
+<div id="source-list" data-skeleton="rows">
+  <div class="rag-toolbar">
+    <p class="au-text-sm au-secondary" style="margin:0;max-width:64ch">A source is a folder under <span class="rag-mono">{{ data_dir }}</span> or a site to crawl. Each sync ingests new and changed files and skips the rest.</p>
+    <span class="rag-grow"></span>
+    <button type="button" class="au-btn au-btn--secondary" data-dialog-open="new-source">New source</button>
+  </div>
+
+  {% if sources %}
+  <div class="au-table-wrap">
+    <table class="au-table">
+      <caption class="au-sr-only">Sources of {{ row.name }}</caption>
+      <thead><tr><th scope="col">Source</th><th scope="col">Where</th><th scope="col">Metadata</th><th scope="col">Last sync</th><th scope="col"><span class="au-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        {% for s in sources %}
+        <tr id="source-{{ s.id }}">
+          <td><div class="rag-doc-title"><span style="font-weight:600">{{ s.name }}</span><span class="rag-doc-sub">{{ s.type }}{% if s.delete_missing %} · deletes missing{% endif %}</span></div></td>
+          <td class="rag-source-config">{% if s.type == 'folder' %}{{ s.config.get('path') }}{% if s.config.get('include') and s.config.include != ['*'] %}<br>include {{ s.config.include | join(', ') }}{% endif %}{% if s.config.get('exclude') %}<br>exclude {{ s.config.exclude | join(', ') }}{% endif %}{% else %}{{ s.config.get('base_url') }}<br>up to {{ s.config.get('max_pages', 200) }} pages, depth {{ s.config.get('max_depth', 3) }}{% endif %}</td>
+          <td>{{ s.metadata_rules | length }} rule{{ '' if s.metadata_rules | length == 1 else 's' }}{% if s.metadata_defaults %}<div class="au-mt-1">{{ meta_chips(s.metadata_defaults, 3) }}</div>{% endif %}</td>
+          <td class="rag-muted" title="{{ s.last_sync_at | stamp }}">{{ s.last_sync_at | ago }}</td>
+          <td><div class="au-table__actions">
+            <button type="button" class="au-btn au-btn--secondary au-btn--sm" hx-post="/ui/pipelines/{{ row.id }}/sources/{{ s.id }}/sync" hx-target="#tabpanel" hx-swap="innerHTML" hx-boost="false">Sync</button>
+            <button type="button" class="au-btn au-btn--ghost au-btn--sm" hx-delete="/ui/pipelines/{{ row.id }}/sources/{{ s.id }}" hx-target="#source-list" hx-swap="outerHTML" hx-boost="false" hx-confirm="The source {{ s.name }} is removed. Its documents stay in the pipeline." data-confirm-title="Delete this source?" data-confirm-action="Delete source">Delete</button>
+          </div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="au-empty au-empty--compact"><div class="au-empty__body"><h3 class="au-empty__title" style="font-size:22px">No sources yet</h3><p class="au-empty__desc">Add a folder under {{ data_dir }} or a site to crawl, with rules that turn paths into metadata. Documents you upload by hand do not need a source.</p><div class="au-empty__actions"><button type="button" class="au-btn au-btn--primary" data-dialog-open="new-source">Add a source</button></div></div></div>
+  {% endif %}
+
+  <dialog class="au-modal" id="new-source" aria-labelledby="new-source-title"{% if open_form %} data-reopen{% endif %}>
+    <div class="au-modal__dialog au-modal__dialog--lg">
+      <form hx-post="/ui/pipelines/{{ row.id }}/sources" hx-target="#source-list" hx-swap="outerHTML" hx-boost="false" novalidate>
+        <div class="au-modal__header"><div class="au-modal__titles"><span class="au-modal__eyebrow">New source</span><h2 class="au-modal__title" id="new-source-title">Add a source</h2></div><button type="button" class="au-btn au-btn--ghost au-btn--icon au-btn--sm au-modal__close" aria-label="Close" data-dialog-close><span class="au-ic au-ic--cross" aria-hidden="true"></span></button></div>
+        <div class="au-modal__body au-form">
+          {% if errors.get('form') %}<div class="au-banner au-banner--hatch" role="alert"><div class="au-banner__body"><span class="au-banner__title">{{ errors.form }}</span></div></div>{% endif %}
+          <div class="au-form__row">
+            <div class="au-field">
+              <span class="au-field__label" id="src-type-label">Type</span>
+              <div class="au-segmented au-segmented--block" role="radiogroup" aria-labelledby="src-type-label">
+                <label class="au-segmented__item"><input type="radio" name="type" value="folder" data-source-type{% if form.type == 'folder' %} checked{% endif %}>Folder</label>
+                <label class="au-segmented__item"><input type="radio" name="type" value="crawl" data-source-type{% if form.type == 'crawl' %} checked{% endif %}>Crawl</label>
+              </div>
+            </div>
+            <div class="au-field">
+              <label class="au-field__label" for="src-name">Name<span class="au-field__req">Required</span></label>
+              <input id="src-name" name="name" class="au-input au-input--mono" value="{{ form.name }}" placeholder="policies" autocomplete="off" spellcheck="false"{% if errors.get('name') %} aria-invalid="true"{% endif %}>
+              {{ field_error(errors, 'name') }}
+            </div>
+          </div>
+          <div class="rag-stack" data-for="folder" style="gap:16px"{% if form.type != 'folder' %} hidden{% endif %}>
+            <div class="au-field">
+              <label class="au-field__label" for="src-path">Folder<span class="au-field__req">Required</span></label>
+              <input id="src-path" name="path" class="au-input au-input--mono" value="{{ form.path }}" autocomplete="off" spellcheck="false"{% if errors.get('path') %} aria-invalid="true"{% endif %}>
+              <span class="au-field__help">An absolute path under {{ data_dir }}, as the service sees it.</span>
+              {{ field_error(errors, 'path') }}
+            </div>
+            <div class="au-form__row">
+              <div class="au-field"><label class="au-field__label" for="src-include">Include</label><input id="src-include" name="include" class="au-input au-input--mono" value="{{ form.include }}" placeholder="*.pdf, *.md" autocomplete="off"><span class="au-field__help">Glob patterns, comma separated. Empty means every file.</span></div>
+              <div class="au-field"><label class="au-field__label" for="src-exclude">Exclude</label><input id="src-exclude" name="exclude" class="au-input au-input--mono" value="{{ form.exclude }}" placeholder="drafts/*" autocomplete="off"></div>
+            </div>
+          </div>
+          <div class="rag-stack" data-for="crawl" style="gap:16px"{% if form.type != 'crawl' %} hidden{% endif %}>
+            <div class="au-field">
+              <label class="au-field__label" for="src-url">Base URL<span class="au-field__req">Required</span></label>
+              <input id="src-url" name="base_url" class="au-input au-input--mono" value="{{ form.base_url }}" placeholder="https://docs.example.com/" autocomplete="off" spellcheck="false"{% if errors.get('base_url') %} aria-invalid="true"{% endif %}>
+              <span class="au-field__help">The crawler follows same-origin links and honours robots.txt.</span>
+              {{ field_error(errors, 'base_url') }}
+            </div>
+            <div class="au-form__row">
+              <div class="au-field"><label class="au-field__label" for="src-pages">Max pages</label><input id="src-pages" name="max_pages" type="number" class="au-input au-num" value="{{ form.max_pages }}" min="1">{{ field_error(errors, 'max_pages') }}</div>
+              <div class="au-field"><label class="au-field__label" for="src-depth">Max depth</label><input id="src-depth" name="max_depth" type="number" class="au-input au-num" value="{{ form.max_depth }}" min="0">{{ field_error(errors, 'max_depth') }}</div>
+            </div>
+            <label class="au-switch"><input type="checkbox" role="switch" class="au-switch__input" name="same_origin"{% if form.same_origin is not defined or form.same_origin %} checked{% endif %}><span class="au-switch__label">Stay on the same site</span></label>
+          </div>
+          <label class="au-switch"><input type="checkbox" role="switch" class="au-switch__input" name="delete_missing"{% if form.delete_missing %} checked{% endif %}><span class="au-switch__label">Delete documents that a sync no longer finds</span></label>
+
+          <div class="rag-drawer-section" style="margin:0">
+            <span class="au-field__label" id="rules-label">Metadata rules</span>
+            <p class="rag-hint" style="margin:4px 0 10px">Each rule matches the item path with a regular expression and sets a metadata key. <span class="rag-mono">$1</span> is the first capture group.</p>
+            <div>
+              <div class="rag-kv-editor" data-kv-editor="rules" data-seed="{{ form.get('rules_seed', []) | tojson | forceescape }}" role="group" aria-labelledby="rules-label">
+                <div class="rag-kv-rows rag-stack" style="gap:8px"></div>
+                <div><button type="button" class="au-btn au-btn--ghost au-btn--sm" data-kv-add>+ Add rule</button></div>
+              </div>
+              <input type="hidden" name="rules" value="[]" data-kv-output>
+            </div>
+            <div class="rag-rule-test au-mt-4">
+              <div class="rag-filter-add" style="grid-template-columns:minmax(0,1fr) auto">
+                <input class="au-input au-input--sm au-input--mono" name="path" aria-label="A sample path to test the rules on" placeholder="Test a path, e.g. policies/hr/leave.pdf" autocomplete="off">
+                <button type="button" class="au-btn au-btn--secondary au-btn--sm" data-rule-test hx-post="/ui/pipelines/{{ row.id }}/sources/test-rule" hx-include="closest .rag-rule-test" hx-target="#rule-result" hx-swap="innerHTML" hx-boost="false">Test the rules</button>
+              </div>
+              <div id="rule-result" class="rag-rule-result au-mt-2" aria-live="polite"><span class="rag-muted">The metadata the rules would set appears here.</span></div>
+            </div>
+          </div>
+
+          <div class="rag-drawer-section" style="margin:0">
+            <span class="au-field__label" id="defaults-label">Metadata defaults</span>
+            <p class="rag-hint" style="margin:4px 0 10px">Applied to every document of this source, for example <span class="rag-mono">allowed_roles = staff, public</span>.</p>
+            <div>
+              <div class="rag-kv-editor" data-kv-editor="meta" data-seed="{{ form.get('defaults_seed', []) | tojson | forceescape }}" role="group" aria-labelledby="defaults-label">
+                <div class="rag-kv-rows rag-stack" style="gap:8px"></div>
+                <div><button type="button" class="au-btn au-btn--ghost au-btn--sm" data-kv-add>+ Add default</button></div>
+              </div>
+              <input type="hidden" name="defaults" value="{}" data-kv-output>
+            </div>
+          </div>
+        </div>
+        <div class="au-modal__footer"><button type="button" class="au-btn au-btn--ghost" data-dialog-close>Cancel</button><button type="submit" class="au-btn au-btn--primary">Create source</button></div>
+      </form>
+    </div>
+  </dialog>
+</div>

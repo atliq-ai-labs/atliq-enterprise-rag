@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="au-container">
+  <div class="rag-error-page">
+    <span class="au-page-header__eyebrow">{{ error.status }} — {{ error.code | replace('_', ' ') }}</span>
+    <h1 style="margin-top:16px">{{ title }}</h1>
+    <p class="au-page-header__desc">{{ error.message }}</p>
+    <div class="rag-row" style="margin-top:24px">
+      <a class="au-btn au-btn--primary au-btn--arrow" href="/ui/pipelines">Back to pipelines</a>
+      <button type="button" class="au-btn au-btn--ghost" data-open-palette>Open the command palette</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

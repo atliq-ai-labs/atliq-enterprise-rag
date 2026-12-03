@@ -1,0 +1,15 @@
+<div id="query-table" data-skeleton="rows">
+  {% if rows %}
+  <div class="au-table-wrap">
+    <table class="au-table au-table--dense">
+      <caption class="au-sr-only">Recent queries</caption>
+      <thead><tr><th scope="col">Time</th><th scope="col">Pipeline</th><th scope="col">Kind</th><th scope="col">Query</th><th scope="col">Filters</th><th scope="col" class="au-num">Results</th><th scope="col" class="au-num">Latency</th><th scope="col">Key</th></tr></thead>
+      <tbody>
+        {% include "partials/query_rows.html" %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="au-empty au-empty--compact"><div class="au-empty__body"><h3 class="au-empty__title" style="font-size:22px">No queries logged{{ ' for these filters' if collection or kind else ' yet' }}</h3><p class="au-empty__desc">Queries from the search lab, the answer lab, the REST API and MCP tools appear here the moment they run.</p><div class="au-empty__actions"><a class="au-btn au-btn--secondary" href="/ui/search">Open the search lab</a></div></div></div>
+  {% endif %}
+</div>

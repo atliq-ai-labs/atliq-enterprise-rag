@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}],"historyCacheSize":6,"defaultSettleDelay":0,"allowNestedOobSwaps":false}'>
+  <title>{{ title }} · Atliq Enterprise RAG</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23888' stroke-width='3'/%3E%3Cpath d='M16 16h12a12 12 0 0 1-12 12z' fill='%23888'/%3E%3C/svg%3E">
+  <script src="/ui/static/atliq-ui/theme.js"></script>
+  <link rel="stylesheet" href="/ui/static/atliq-ui/atliq-ui.css">
+  <link rel="stylesheet" href="/ui/static/app.css">
+  <script src="/ui/static/htmx.min.js" defer></script>
+  <script src="/ui/static/atliq-ui/halftone.js" defer></script>
+  <script src="/ui/static/app.js" defer></script>
+</head>
+<body class="au-root" hx-boost="true" data-csrf="{{ csrf }}" hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+  <a class="au-skip" href="#main">Skip to content</a>
+  <div class="au-shell">
+    <span class="au-sidelabel" aria-hidden="true">Atliq AI · Enterprise RAG</span>
+    <header class="au-topbar">
+      <div class="au-topbar__inner">
+        <a class="au-topbar__brand" href="/ui/pipelines"><span class="au-mark" aria-hidden="true"></span><span class="au-topbar__wordmark">Atliq AI</span><span class="au-topbar__product au-hide-sm">Enterprise RAG</span></a>
+        <nav class="au-topbar__nav" id="primary-nav" aria-label="Primary" data-open="false">
+          {% for key, label, url in nav %}
+          <a class="au-topbar__link" href="{{ url }}"{% if active == key %} aria-current="page"{% endif %}><span>{{ label }}</span></a>
+          {% endfor %}
+        </nav>
+        <div class="au-topbar__actions">
+          <button type="button" class="au-topbar__cmd" data-open-palette aria-label="Open the command palette"><span class="au-hide-sm">Search</span><kbd class="au-kbd">Ctrl K</kbd></button>
+          <button type="button" class="au-theme-dot" data-au-theme-toggle aria-label="Switch theme"></button>
+          <details class="au-dropdown rag-account" data-dropdown>
+            <summary class="au-avatar" aria-label="Account menu" title="Account">{{ user[:2] | upper }}</summary>
+            <div class="au-menu au-menu--end au-menu--toggle" role="menu" aria-label="Account">
+              <div class="au-menu__heading" role="presentation">Signed in as {{ user }}</div>
+              <button type="button" class="au-menu__item" role="menuitem" data-open-shortcuts><span class="au-menu__label">Keyboard shortcuts</span><span class="au-menu__shortcut">?</span></button>
+              <div class="au-menu__sep" role="separator"></div>
+              <button type="button" class="au-menu__item" role="menuitem" hx-post="/ui/logout" hx-swap="none"><span class="au-menu__label">Sign out</span></button>
+            </div>
+          </details>
+          <button type="button" class="au-btn au-btn--secondary au-btn--icon rag-menu-button" data-menu-toggle aria-label="Menu" aria-expanded="false" aria-controls="primary-nav"><span class="au-ic au-ic--dots" aria-hidden="true"></span></button>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="au-main" tabindex="-1">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="au-footer">
+      <div class="au-footer__inner au-container">
+        <span class="rag-mono au-fs-xs">Atliq Enterprise RAG {{ version }} · {{ settings.embedding_model_name }}</span>
+        <span class="rag-mono au-fs-xs"><a class="au-link" href="/docs" target="_blank" rel="noopener">API reference</a> · <a class="au-link" href="/ui/about/known-limitations">Known limitations</a></span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="stage-drawer"></div>
+  <div id="doc-drawer"></div>
+  <div id="toasts" class="au-toasts" aria-live="polite"></div>
+
+  <dialog class="au-modal" id="shortcuts" aria-labelledby="shortcuts-title">
+    <div class="au-modal__dialog au-modal__dialog--sm">
+      <div class="au-modal__header"><div class="au-modal__titles"><span class="au-modal__eyebrow">Keyboard</span><h2 class="au-modal__title" id="shortcuts-title">Shortcuts</h2></div><button type="button" class="au-btn au-btn--ghost au-btn--icon au-btn--sm au-modal__close" aria-label="Close" data-dialog-close><span class="au-ic au-ic--cross" aria-hidden="true"></span></button></div>
+      <div class="au-modal__body">
+        <div class="au-shortcuts">
+          <div class="au-shortcuts__row"><span>Command palette</span><span class="au-kbd-seq"><kbd class="au-kbd">Ctrl</kbd><kbd class="au-kbd">K</kbd></span></div>
+          <div class="au-shortcuts__row"><span>Focus the search box</span><kbd class="au-kbd">/</kbd></div>
+          <div class="au-shortcuts__row"><span>Show this sheet</span><kbd class="au-kbd">?</kbd></div>
+          <div class="au-shortcuts__row"><span>Toggle the theme</span><kbd class="au-kbd">T</kbd></div>
+          <div class="au-shortcuts__row"><span>Close an overlay</span><kbd class="au-kbd">Esc</kbd></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

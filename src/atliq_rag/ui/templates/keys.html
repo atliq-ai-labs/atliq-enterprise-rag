@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_header %}
+{% block content %}
+<div class="au-container au-page">
+  {% call page_header("04 — Keys", "Keys", "who may call the API.", "API keys identify services, never people. Each has a role and the pipelines it may use. The keys themselves are never shown: they live in the key file, and the service holds only their hashes.") %}
+    <button type="button" class="au-btn au-btn--primary" hx-post="/ui/keys/reload" hx-target="#key-table" hx-swap="outerHTML" hx-boost="false">Reload keys</button>
+  {% endcall %}
+  {% include "partials/key_table.html" %}
+  <section class="rag-section" aria-labelledby="roles-title">
+    <div class="au-section__head"><span class="au-section__num">02</span><h2 class="au-section__title" id="roles-title">Roles</h2></div>
+    <div class="au-grid">
+      <div class="au-col-4"><span class="au-caption">Viewer</span><p class="au-text-sm au-secondary au-mt-1">List and read pipelines, documents and chunks; query, answer, and the MCP tools.</p></div>
+      <div class="au-col-4"><span class="au-caption">Editor</span><p class="au-text-sm au-secondary au-mt-1">Everything a viewer does, plus upload, delete and reindex documents, manage sources and read jobs.</p></div>
+      <div class="au-col-4"><span class="au-caption">Admin</span><p class="au-text-sm au-secondary au-mt-1">Everything an editor does, plus change, delete and export a pipeline. With the grant <span class="rag-mono">*</span>: create pipelines, read the query log and manage keys.</p></div>
+    </div>
+    <p class="rag-hint au-mt-4">Rotate a key by adding the new one to <span class="rag-mono">{{ key_file }}</span>, pressing Reload keys, moving clients over, then removing the old key and reloading again.</p>
+  </section>
+</div>
+{% endblock %}

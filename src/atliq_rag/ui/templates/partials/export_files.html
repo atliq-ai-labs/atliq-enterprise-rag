@@ -1,0 +1,9 @@
+{% if error %}
+<div class="au-banner au-banner--hatch" role="alert" data-export-error><div class="au-banner__body"><span class="au-banner__title">The export is too large</span><span class="au-banner__text">{{ error }}</span></div></div>
+{% else %}
+<div class="au-code au-code--float" style="max-block-size:280px;overflow:auto" data-export-ok>
+<pre class="au-code__pre"><code>{% for path, size in files %}{{ path }}{{ ' ' * (46 - path | length if path | length < 46 else 2) }}{{ size | filesize }}
+{% endfor %}</code></pre>
+</div>
+<p class="rag-hint au-mt-2">{{ files | length }} files{% if not include_documents %}. The documents are not included: data/README.md says where to put them.{% endif %}</p>
+{% endif %}

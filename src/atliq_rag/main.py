@@ -13,7 +13,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from atliq_rag import __version__
@@ -93,20 +93,28 @@ def _error_response(request: Request, exc: ApiError) -> JSONResponse:
 
 def _install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
-    async def api_error(request: Request, exc: ApiError) -> JSONResponse:
+    async def api_error(request: Request, exc: ApiError) -> Response:
+        if request.url.path.startswith("/ui"):
+            from atliq_rag.ui.common import ui_error
+
+            return ui_error(request, exc)
         return _error_response(request, exc)
 
     @app.exception_handler(RequestValidationError)
-    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def validation_error(request: Request, exc: RequestValidationError) -> Response:
         details = []
         for err in exc.errors():
             loc = [str(p) for p in err.get("loc", ()) if p not in ("body", "query", "path", "form")]
             details.append({"field": ".".join(loc), "message": str(err.get("msg", "invalid"))})
         error = ApiError("Request validation failed", code="VALIDATION_ERROR", status=422, details=details)
+        if request.url.path.startswith("/ui"):
+            from atliq_rag.ui.common import ui_error
+
+            return ui_error(request, error)
         return _error_response(request, error)
 
     @app.exception_handler(StarletteHTTPException)
-    async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
         codes = {400: "BAD_REQUEST", 401: "INVALID_API_KEY", 403: "FORBIDDEN", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 413: "PAYLOAD_TOO_LARGE"}
         error = ApiError(
             str(exc.detail) if exc.detail else "Error",
@@ -114,6 +122,10 @@ def _install_error_handlers(app: FastAPI) -> None:
             status=exc.status_code,
             headers=dict(exc.headers or {}),
         )
+        if request.url.path.startswith("/ui") and not request.url.path.startswith("/ui/static"):
+            from atliq_rag.ui.common import ui_error
+
+            return ui_error(request, error)
         return _error_response(request, error)
 
     @app.exception_handler(Exception)

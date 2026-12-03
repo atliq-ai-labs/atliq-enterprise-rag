@@ -1,0 +1,32 @@
+{% from "macros.html" import job_badge %}
+<div id="job-table"{% if active %} hx-get="/ui/pipelines/{{ row.id }}/jobs" hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML" hx-boost="false"{% endif %}>
+  <div class="rag-toolbar">
+    <p class="au-text-sm au-secondary" style="margin:0">{% if active %}<span class="au-badge au-badge--sm au-badge--running">Live</span> Updating every 2 seconds while a job is running.{% else %}Ingestion runs in the service, one job at a time per worker. This list refreshes while jobs are active.{% endif %}</p>
+  </div>
+  {% if jobs %}
+  <div class="au-table-wrap">
+    <table class="au-table">
+      <caption class="au-sr-only">Ingestion jobs of {{ row.name }}</caption>
+      <thead><tr><th scope="col">Job</th><th scope="col">Status</th><th scope="col" style="min-width:200px">Progress</th><th scope="col">Started</th><th scope="col">Took</th></tr></thead>
+      <tbody>
+        {% for j in jobs %}
+        {% set done = j.processed + j.failed %}
+        {% set pct = ((done * 100) // j.total) if j.total else (100 if j.status in ('succeeded', 'failed') else 0) %}
+        <tr>
+          <td><div class="rag-doc-title"><span style="font-weight:600">{{ {'document': 'Upload', 'source_sync': 'Source sync', 'reindex': 'Reindex'}.get(j.kind, j.kind) }}</span><span class="rag-doc-sub">{% if j.source_id %}{{ source_names.get(j.source_id, j.source_id) }}{% elif j.document_id %}{{ document_names.get(j.document_id, j.document_id) }}{% else %}{{ j.id }}{% endif %}</span></div></td>
+          <td>{{ job_badge(j.status) }}</td>
+          <td>
+            <div class="au-progress au-progress--sm{% if j.status == 'running' %} au-progress--active{% elif j.status == 'succeeded' %} au-progress--solid{% endif %}{% if j.status == 'running' and not j.total %} au-progress--indeterminate{% endif %}" role="progressbar" aria-valuemin="0" aria-valuemax="100" {% if j.total or j.status != 'running' %}aria-valuenow="{{ pct }}"{% endif %} aria-label="Progress of job {{ j.id }}" style="--au-progress:{{ pct }}%"><div class="au-progress__track"><div class="au-progress__bar"></div></div></div>
+            <div class="rag-job-note au-mt-1">{{ j.processed }}{% if j.total %} of {{ j.total }}{% endif %} done{% if j.failed %} · <strong>{{ j.failed }} failed</strong>{% endif %}{% if j.error %}<br><span title="{{ j.error }}">{{ j.error[:140] }}</span>{% endif %}</div>
+          </td>
+          <td class="rag-muted" title="{{ j.created_at | stamp }}">{{ (j.started_at or j.created_at) | ago }}</td>
+          <td class="rag-muted au-num">{% if j.finished_at and j.started_at %}{{ ((j.finished_at - j.started_at).total_seconds() * 1000) | int | duration }}{% elif j.status == 'queued' %}waiting{% else %}…{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="au-empty au-empty--compact"><div class="au-empty__body"><h3 class="au-empty__title" style="font-size:22px">No jobs yet</h3><p class="au-empty__desc">Uploads, source syncs and reindexing show up here with live progress. Run ingestion to sync every source.</p></div></div>
+  {% endif %}
+</div>

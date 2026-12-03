@@ -1,0 +1,10 @@
+{% set items = result.results %}
+<div class="rag-results-head">
+  <h2 class="rag-results-title">{{ items | length }} result{{ '' if items | length == 1 else 's' }}</h2>
+  <span class="rag-mono au-fs-xs rag-muted">{{ result.mode }} · {{ result.took_ms }} ms · {{ row.name }}</span>
+</div>
+{% if items %}
+  {% include "partials/excerpts.html" %}
+{% else %}
+  <div class="rag-calm"><h3>Nothing matched</h3><p>No excerpt of <strong>{{ row.name }}</strong> matches this query{% if result.mode == 'keyword' %} (keyword mode needs every word to appear in an excerpt){% endif %}. Try other words, the hybrid mode, or remove a metadata filter.</p></div>
+{% endif %}

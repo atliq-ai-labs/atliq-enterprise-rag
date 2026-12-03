@@ -1,0 +1,20 @@
+{% from "macros.html" import doc_badge, meta_chips %}
+<tr id="doc-{{ d.id }}">
+  <td><div class="rag-doc-title"><button type="button" hx-get="/ui/pipelines/{{ row.id }}/documents/{{ d.id }}" hx-target="#doc-drawer" hx-swap="innerHTML" hx-boost="false" title="{{ d.title }}">{{ d.title }}</button>{% if d.external_id %}<span class="rag-doc-sub" title="{{ d.external_id }}">{{ d.external_id }}</span>{% endif %}</div></td>
+  <td>{{ doc_badge(d.status) }}{% if d.status == 'failed' and d.error %}<div class="rag-error-text au-mt-1">{{ d.error }}</div>{% endif %}</td>
+  <td class="au-num">{{ d.bytes | filesize }}</td>
+  <td>{{ meta_chips(d.metadata_) }}</td>
+  <td class="rag-muted">{{ source_names.get(d.source_id, 'source') if d.source_id else 'upload' }}</td>
+  <td class="rag-muted" title="{{ d.updated_at | stamp }}">{{ d.updated_at | ago }}</td>
+  <td>
+    <details class="au-dropdown" data-dropdown>
+      <summary class="au-btn au-btn--ghost au-btn--icon au-btn--sm" aria-label="Actions for {{ d.title }}"><span class="au-ic au-ic--dots" aria-hidden="true"></span></summary>
+      <div class="au-menu au-menu--end au-menu--toggle" role="menu">
+        <button type="button" class="au-menu__item" role="menuitem" hx-get="/ui/pipelines/{{ row.id }}/documents/{{ d.id }}" hx-target="#doc-drawer" hx-swap="innerHTML" hx-boost="false"><span class="au-menu__label">View chunks</span></button>
+        <button type="button" class="au-menu__item" role="menuitem" hx-post="/ui/pipelines/{{ row.id }}/documents/{{ d.id }}/reindex" hx-target="#doc-{{ d.id }}" hx-swap="outerHTML" hx-boost="false"><span class="au-menu__label">Reindex</span></button>
+        <div class="au-menu__sep" role="separator"></div>
+        <button type="button" class="au-menu__item au-menu__item--danger" role="menuitem" hx-delete="/ui/pipelines/{{ row.id }}/documents/{{ d.id }}" hx-target="#doc-{{ d.id }}" hx-swap="outerHTML" hx-boost="false" hx-confirm="{{ d.title }} and its chunks will be removed from the pipeline. This cannot be undone." data-confirm-title="Delete this document?" data-confirm-action="Delete document"><span class="au-menu__label">Delete</span></button>
+      </div>
+    </details>
+  </td>
+</tr>

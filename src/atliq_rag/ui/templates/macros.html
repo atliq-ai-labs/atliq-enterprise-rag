@@ -1,0 +1,51 @@
+{# Small building blocks shared by the pages. #}
+
+{% macro doc_badge(status) -%}
+  {%- if status == 'ready' -%}<span class="au-badge au-badge--sm au-badge--succeeded">Ready</span>
+  {%- elif status == 'failed' -%}<span class="au-badge au-badge--sm au-badge--failed">Failed</span>
+  {%- else -%}<span class="au-badge au-badge--sm au-badge--running">Processing</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro job_badge(status) -%}
+  {%- if status == 'succeeded' -%}<span class="au-badge au-badge--sm au-badge--succeeded">Succeeded</span>
+  {%- elif status == 'failed' -%}<span class="au-badge au-badge--sm au-badge--failed">Failed</span>
+  {%- elif status == 'running' -%}<span class="au-badge au-badge--sm au-badge--running">Running</span>
+  {%- else -%}<span class="au-badge au-badge--sm au-badge--queued">Queued</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro meta_chips(metadata, limit=6) -%}
+  {%- if metadata -%}
+  <span class="rag-chips">
+    {%- for key, value in metadata.items() %}{% if loop.index <= limit %}
+      <span class="au-tag" title="{{ key }}: {{ value if value is string else value | join(', ') }}">{{ key }}: {{ value if value is string else value | join(', ') }}</span>
+    {%- endif %}{% endfor %}
+    {%- if metadata | length > limit %}<span class="au-tag">+{{ metadata | length - limit }}</span>{% endif -%}
+  </span>
+  {%- else -%}<span class="rag-muted">none</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro field_error(errors, name) -%}
+  <div class="au-field__error" data-error-for="{{ name }}" role="alert"{% if not errors.get(name) %} hidden{% endif %}>{% if errors.get(name) %}! {{ errors[name] }}{% endif %}</div>
+{%- endmacro %}
+
+{% macro page_header(eyebrow, title, subtitle=None, desc=None) -%}
+  <div class="au-page-header">
+    <div class="au-page-header__main">
+      <span class="au-page-header__eyebrow">{{ eyebrow }}</span>
+      <h1 class="au-page-header__title">{{ title }}{% if subtitle %}<span class="au-page-header__title-2">{{ subtitle }}</span>{% endif %}</h1>
+      {% if desc %}<p class="au-page-header__desc">{{ desc }}</p>{% endif %}
+    </div>
+    <div class="au-page-header__actions">{{ caller() if caller else '' }}</div>
+  </div>
+{%- endmacro %}
+
+{% macro copy_button(text, label='Copy') -%}
+  <button type="button" class="au-btn au-btn--ghost au-btn--sm au-btn--icon" data-copy="{{ text }}" aria-label="{{ label }}" data-au-tip="{{ label }}"><span class="au-ic au-ic--copy" aria-hidden="true"></span></button>
+{%- endmacro %}
+
+{% macro code_block(code, name='python') -%}
+  <div class="au-code">
+    <div class="au-code__bar"><span class="au-code__name">{{ name }}</span><button type="button" class="au-code__copy"><span>Copy</span></button></div>
+    <pre class="au-code__pre"><code>{{ code }}</code></pre>
+  </div>
+{%- endmacro %}

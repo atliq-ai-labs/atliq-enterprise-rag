@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Sign in · Atliq Enterprise RAG</title>
+  <script src="/ui/static/atliq-ui/theme.js"></script>
+  <link rel="stylesheet" href="/ui/static/atliq-ui/atliq-ui.css">
+  <link rel="stylesheet" href="/ui/static/app.css">
+  <script src="/ui/static/atliq-ui/halftone.js" defer></script>
+  <script src="/ui/static/htmx.min.js" defer></script>
+  <script src="/ui/static/app.js" defer></script>
+</head>
+<body class="au-root" hx-boost="false">
+  <a class="au-skip" href="#sign-in">Skip to the form</a>
+  <main class="rag-login" id="sign-in">
+    <canvas data-au-halftone data-variant="field" data-cell="8" data-seed="31" data-speed="0.6" aria-hidden="true"></canvas>
+    <button type="button" class="au-theme-dot" data-au-theme-toggle aria-label="Switch theme" style="position:absolute;top:16px;right:16px"></button>
+    <section class="au-panel rag-login__panel" aria-labelledby="login-title">
+      <div class="au-panel__caption"><span class="au-panel__fig">Fig. 1.</span><span class="au-panel__title">Explorer sign-in</span></div>
+      <form method="post" action="/ui/login" novalidate>
+        <div class="au-panel__body au-form">
+          <div class="rag-login__brand"><span class="au-mark" aria-hidden="true"></span><span>Atliq AI · Enterprise RAG</span></div>
+          <h1 class="rag-login__title" id="login-title">Sign in</h1>
+          <p class="au-text-sm au-secondary" style="margin:0 0 8px">Your pipelines, documents and the search labs.</p>
+          <input type="hidden" name="next" value="{{ next }}">
+          <div class="au-field">
+            <label class="au-field__label" for="username">User name</label>
+            <input id="username" name="username" class="au-input" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ username }}" required autofocus{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
+          </div>
+          <div class="au-field">
+            <label class="au-field__label" for="password">Password</label>
+            <input id="password" name="password" type="password" class="au-input" autocomplete="current-password" required{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
+            {% if error %}<div class="au-field__error" id="login-error" role="alert">! {{ error }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="au-panel__footer">
+          <span class="rag-muted au-fs-xs">The account is set by UI_USER and UI_PASSWORD.</span>
+          <span class="au-grow"></span>
+          <button type="submit" class="au-btn au-btn--primary au-btn--arrow">Sign in</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

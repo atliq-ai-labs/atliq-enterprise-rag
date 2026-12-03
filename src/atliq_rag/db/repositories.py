@@ -29,6 +29,7 @@ __all__ = [
     "get_collection",
     "get_document",
     "get_job",
+    "job_counts",
     "get_source",
     "list_chunks",
     "list_collections",
@@ -42,6 +43,7 @@ __all__ = [
     "requeue_running_jobs",
     "set_document_failed",
     "set_document_processing",
+    "status_counts",
     "total_documents_bytes",
     "update_collection",
     "update_job",
@@ -272,10 +274,15 @@ async def list_documents(
     status: str | None = None,
     source_id: str | None = None,
     metadata: Mapping[str, str] | None = None,
+    title_contains: str | None = None,
     before_id: str | None = None,
 ) -> list[DocumentRow]:
     """Newest first (ids sort by creation time); ``limit + 1`` rows."""
     stmt = select(DocumentRow).where(DocumentRow.collection_id == collection_id)
+    if title_contains:
+        escaped = title_contains.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+        pattern = f"%{escaped}%"
+        stmt = stmt.where(DocumentRow.title.ilike(pattern, escape="!") | DocumentRow.external_id.ilike(pattern, escape="!"))
     if status:
         stmt = stmt.where(DocumentRow.status == status)
     if source_id:
@@ -292,6 +299,22 @@ async def list_chunks(session: AsyncSession, document_id: str, limit: int, after
     if after_ord is not None:
         stmt = stmt.where(ChunkRow.ord > after_ord)
     return list((await session.execute(stmt)).scalars())
+
+
+async def job_counts(session: AsyncSession, collection_id: str) -> dict[str, int]:
+    """``{status: number of jobs}`` of a collection."""
+    rows = await session.execute(
+        select(IngestJobRow.status, func.count()).where(IngestJobRow.collection_id == collection_id).group_by(IngestJobRow.status)
+    )
+    return {status: int(n) for status, n in rows}
+
+
+async def status_counts(session: AsyncSession, collection_id: str) -> dict[str, int]:
+    """``{status: number of documents}`` of a collection."""
+    rows = await session.execute(
+        select(DocumentRow.status, func.count()).where(DocumentRow.collection_id == collection_id).group_by(DocumentRow.status)
+    )
+    return {status: int(n) for status, n in rows}
 
 
 async def total_documents_bytes(session: AsyncSession, collection_id: str) -> int:

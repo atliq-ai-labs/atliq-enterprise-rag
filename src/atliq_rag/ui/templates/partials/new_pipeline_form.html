@@ -1,0 +1,50 @@
+{% from "macros.html" import field_error %}
+<form id="new-pipeline-form" data-new-pipeline data-limit="{{ limit }}" hx-post="/ui/pipelines" hx-target="this" hx-swap="outerHTML" hx-boost="false" novalidate>
+  <div class="au-modal__body au-form">
+    {% if errors.get('form') %}<div class="au-banner au-banner--hatch" role="alert"><div class="au-banner__body"><span class="au-banner__title">{{ errors.form }}</span></div></div>{% endif %}
+    <div class="au-field">
+      <label class="au-field__label" for="np-name">Name<span class="au-field__req">Required</span></label>
+      <input id="np-name" name="name" class="au-input au-input--mono" value="{{ form.name }}" placeholder="handbook" autocomplete="off" spellcheck="false" maxlength="40" required autofocus aria-describedby="np-name-help"{% if errors.get('name') %} aria-invalid="true"{% endif %}>
+      <span class="au-field__help" id="np-name-help">Letters, digits, <code class="au-inline-code">_</code> and <code class="au-inline-code">-</code>. The name is what API keys are granted.</span>
+      {{ field_error(errors, 'name') }}
+    </div>
+    <div class="au-field">
+      <label class="au-field__label" for="np-desc">Description</label>
+      <input id="np-desc" name="description" class="au-input" value="{{ form.description }}" placeholder="What is in this pipeline?" maxlength="1000">
+    </div>
+    <div class="au-form__row">
+      <div class="au-field">
+        <label class="au-field__label" for="np-max">Chunk size (tokens)</label>
+        <input id="np-max" name="chunk_max_tokens" type="number" inputmode="numeric" class="au-input au-num" value="{{ form.chunk_max_tokens }}" min="8" step="1"{% if errors.get('chunk_max_tokens') %} aria-invalid="true"{% endif %}>
+        <span class="au-field__help">Max tokens + 32 must not exceed {{ limit }}.</span>
+        {{ field_error(errors, 'chunk_max_tokens') }}
+      </div>
+      <div class="au-field">
+        <label class="au-field__label" for="np-overlap">Overlap (tokens)</label>
+        <input id="np-overlap" name="chunk_overlap_tokens" type="number" inputmode="numeric" class="au-input au-num" value="{{ form.chunk_overlap_tokens }}" min="0" step="1"{% if errors.get('chunk_overlap_tokens') %} aria-invalid="true"{% endif %}>
+        <span class="au-field__help">Carried across splits inside a section.</span>
+        {{ field_error(errors, 'chunk_overlap_tokens') }}
+      </div>
+    </div>
+    <div class="au-form__row">
+      <div class="au-field">
+        <span class="au-field__label" id="np-mode-label">Retrieval mode</span>
+        <div class="au-segmented au-segmented--block" role="radiogroup" aria-labelledby="np-mode-label">
+          {% for m, label in (('hybrid', 'Hybrid'), ('vector', 'Vector'), ('keyword', 'Keyword')) %}
+          <label class="au-segmented__item"><input type="radio" name="mode" value="{{ m }}"{% if form.mode == m %} checked{% endif %}>{{ label }}</label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="au-field">
+        <label class="au-field__label" for="np-topk">Results (top_k)</label>
+        <input id="np-topk" name="top_k" type="number" inputmode="numeric" class="au-input au-num" value="{{ form.top_k }}" min="1" max="50" step="1"{% if errors.get('top_k') %} aria-invalid="true"{% endif %}>
+        {{ field_error(errors, 'top_k') }}
+      </div>
+    </div>
+    <p class="rag-hint" style="margin:0">Chunk size and the embedding model are fixed once a pipeline exists: changing them means a new pipeline. Retrieval and answer defaults can be edited later.</p>
+  </div>
+  <div class="au-modal__footer">
+    <button type="button" class="au-btn au-btn--ghost" data-dialog-close>Cancel</button>
+    <button type="submit" class="au-btn au-btn--primary au-btn--arrow">Create pipeline</button>
+  </div>
+</form>

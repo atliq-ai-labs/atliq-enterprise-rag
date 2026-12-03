@@ -1,0 +1,21 @@
+<div id="key-table" data-skeleton="rows">
+  {% if problems %}
+  <div class="au-banner au-banner--hatch au-mb-4" role="alert"><div class="au-banner__body"><span class="au-banner__title">The key file is invalid. The current keys stay in place.</span><span class="au-banner__text">{{ problems | join(' · ') }}</span></div></div>
+  {% endif %}
+  <div class="au-section__head"><span class="au-section__num">01</span><h2 class="au-section__title">Key definitions</h2><span class="au-section__aside">{{ keys | length }} key{{ '' if keys | length == 1 else 's' }}</span></div>
+  <div class="au-table-wrap au-mt-3">
+    <table class="au-table">
+      <caption class="au-sr-only">API key definitions without their secrets</caption>
+      <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Pipelines</th></tr></thead>
+      <tbody>
+        {% for k in keys %}
+        <tr>
+          <td class="rag-mono" style="font-weight:600">{{ k.name }}</td>
+          <td><span class="au-badge au-badge--sm {{ 'au-badge--solid' if k.role == 'admin' else 'au-badge--neutral' }}">{{ k.role }}</span></td>
+          <td>{% if k.has_all_pipelines %}<span class="au-tag au-tag--solid">all pipelines</span>{% else %}<span class="rag-chips">{% for p in k.pipelines %}<span class="au-tag">{{ p }}</span>{% endfor %}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

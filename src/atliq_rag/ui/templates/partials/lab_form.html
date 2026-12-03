@@ -1,0 +1,65 @@
+{# The query form of the search lab and the answer lab. `kind` is "search" or "answer". #}
+<section class="au-panel rag-lab-form" aria-labelledby="lab-form-title">
+  <div class="au-panel__caption"><span class="au-panel__fig">Fig. 1.</span><span class="au-panel__title" id="lab-form-title">{{ 'Question' if kind == 'answer' else 'Query' }}</span></div>
+  <form data-lab="{{ kind }}" data-filters action="/ui/{{ kind }}/run" method="post" hx-post="/ui/{{ kind }}/run" hx-trigger="submit, keydown[ctrlKey&&key=='Enter'] from:#lab-query, keydown[metaKey&&key=='Enter'] from:#lab-query" hx-target="#results" hx-swap="innerHTML" hx-boost="false" novalidate>
+    <div class="au-panel__body au-form">
+      <div class="au-field">
+        <label class="au-field__label" for="lab-pipeline">Pipeline</label>
+        <select id="lab-pipeline" name="collection" class="au-select">
+          {% for p in pipelines %}<option value="{{ p.name }}"{% if selected and selected.id == p.id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="au-field">
+        <label class="au-field__label" for="lab-query">{{ 'Question' if kind == 'answer' else 'Query' }}</label>
+        <textarea id="lab-query" name="query" class="au-textarea" rows="3" placeholder="{{ 'Ask something the documents can answer' if kind == 'answer' else 'Search the documents: words, phrases or an identifier like HB-4.2' }}" data-focus-search required>{{ q }}</textarea>
+        <span class="au-field__help"><kbd class="au-kbd">Ctrl</kbd> <kbd class="au-kbd">Enter</kbd> runs it. <kbd class="au-kbd">/</kbd> jumps here.</span>
+      </div>
+      <div class="au-form__row">
+        <div class="au-field">
+          <span class="au-field__label" id="lab-mode-label">Mode</span>
+          <div class="au-segmented au-segmented--block au-segmented--sm" role="radiogroup" aria-labelledby="lab-mode-label">
+            {% for m, label in (('hybrid', 'Hybrid'), ('vector', 'Vector'), ('keyword', 'Keyword')) %}
+            <label class="au-segmented__item"><input type="radio" name="mode" value="{{ m }}"{% if mode == m %} checked{% endif %}>{{ label }}</label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="au-field">
+          <label class="au-field__label" for="lab-topk">Results</label>
+          <div class="rag-stepper-field">
+            <button type="button" class="au-btn au-btn--secondary au-btn--icon" data-step="-1" data-step-target="#lab-topk" aria-label="Fewer results"><span class="au-ic au-ic--minus" aria-hidden="true"></span></button>
+            <input id="lab-topk" name="top_k" type="number" inputmode="numeric" class="au-input au-num" min="1" max="50" value="{{ top_k }}">
+            <button type="button" class="au-btn au-btn--secondary au-btn--icon" data-step="1" data-step-target="#lab-topk" aria-label="More results"><span class="au-ic au-ic--plus" aria-hidden="true"></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="au-field">
+        <span class="au-field__label" id="lab-filter-label">Metadata filters</span>
+        <div class="rag-filter-list" role="list" aria-labelledby="lab-filter-label"></div>
+        <span class="rag-hint" data-filters-empty>No filters. Add one to restrict the search to documents with matching metadata.</span>
+        <div class="rag-filter-add au-mt-2" role="group" aria-label="Add a filter">
+          <input class="au-input au-input--sm au-input--mono" data-filter-key aria-label="Metadata key" placeholder="key" autocomplete="off" spellcheck="false">
+          <select class="au-select au-select--sm" data-filter-op aria-label="Condition"><option value="is">is</option><option value="any_of">any of</option></select>
+          <input class="au-input au-input--sm au-input--mono" data-filter-values aria-label="Values, comma separated" placeholder="value, value" autocomplete="off" spellcheck="false">
+          <button type="button" class="au-btn au-btn--secondary au-btn--sm" data-filter-add>Add</button>
+        </div>
+        <div class="au-field__error" data-filter-error role="alert" hidden></div>
+        <input type="hidden" name="filters" value="[]">
+      </div>
+      {% if kind == 'answer' %}
+      <div class="au-field">
+        <label class="au-field__label" for="lab-instructions">Instructions (optional)</label>
+        <textarea id="lab-instructions" name="instructions" class="au-textarea" rows="2" placeholder="Added to the system prompt for this question">{{ selected.settings.get('answer', {}).get('instructions', '') if selected else '' }}</textarea>
+      </div>
+      {% endif %}
+    </div>
+    <div class="au-panel__footer">
+      <button type="button" class="au-btn au-btn--ghost au-btn--sm" data-curl data-au-tip="Copies a curl command for this request">Copy as curl</button>
+      <span class="au-grow"></span>
+      <button type="submit" class="au-btn au-btn--primary au-btn--arrow">{{ 'Ask' if kind == 'answer' else 'Search' }}</button>
+    </div>
+  </form>
+</section>
+<section class="au-mt-5" data-recall hidden aria-labelledby="recall-title">
+  <span class="au-caption" id="recall-title">Recent {{ 'questions' if kind == 'answer' else 'queries' }}</span>
+  <ul class="rag-recall au-mt-2"></ul>
+</section>

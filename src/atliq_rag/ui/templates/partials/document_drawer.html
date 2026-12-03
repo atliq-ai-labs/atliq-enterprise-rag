@@ -1,0 +1,37 @@
+{% from "macros.html" import doc_badge, meta_chips %}
+<div class="au-drawer" data-drawer role="presentation">
+  <aside class="au-drawer__panel au-drawer__panel--lg" role="dialog" aria-modal="true" aria-labelledby="doc-title">
+    <div class="au-drawer__header">
+      <div class="au-drawer__titles"><span class="au-eyebrow">Document · {{ row.name }}</span><h2 class="au-drawer__title" id="doc-title" style="overflow-wrap:anywhere">{{ doc.title }}</h2></div>
+      <button type="button" class="au-btn au-btn--ghost au-btn--icon au-btn--sm au-drawer__close" aria-label="Close" data-drawer-close><span class="au-ic au-ic--cross" aria-hidden="true"></span></button>
+    </div>
+    <div class="au-drawer__body">
+      <dl class="au-kv">
+        <div><dt>Status</dt><dd>{{ doc_badge(doc.status) }}</dd></div>
+        <div><dt>Identifier</dt><dd class="rag-mono" style="overflow-wrap:anywhere">{{ doc.id }}</dd></div>
+        {% if doc.external_id %}<div><dt>Path</dt><dd class="rag-mono" style="overflow-wrap:anywhere">{{ doc.external_id }}</dd></div>{% endif %}
+        <div><dt>Type</dt><dd>{{ doc.content_type }}</dd></div>
+        <div><dt>Size</dt><dd class="au-num">{{ doc.bytes | filesize }}{% if doc.page_count %} · {{ doc.page_count }} page{{ '' if doc.page_count == 1 else 's' }}{% endif %}</dd></div>
+        <div><dt>Hash</dt><dd class="rag-mono" style="overflow-wrap:anywhere">{{ doc.content_hash[:16] }}…</dd></div>
+        <div><dt>Metadata</dt><dd>{{ meta_chips(doc.metadata_, 20) }}</dd></div>
+        <div><dt>Updated</dt><dd>{{ doc.updated_at | stamp }}</dd></div>
+      </dl>
+      {% if doc.error %}<div class="au-banner au-banner--hatch au-mt-4" role="alert"><div class="au-banner__body"><span class="au-banner__title">Indexing failed</span><span class="au-banner__text">{{ doc.error }}</span></div></div>{% endif %}
+      <div class="rag-drawer-section au-mt-4">
+        <span class="au-caption">Chunks{% if chunks %} ({{ chunks | length }}{{ '+' if more else '' }} shown){% endif %}</span>
+        {% if chunks %}
+        <ol class="rag-stack au-mt-3" style="list-style:none;margin-left:0;padding:0;gap:10px">
+          {% for c in chunks %}
+          <li class="rag-excerpt">
+            <span class="rag-excerpt__n">{{ '%02d' | format(c.ord + 1) }}</span>
+            <div class="rag-excerpt__head"><span class="rag-excerpt__where">{{ c.section or 'no section' }}{% if c.page %} · p. {{ c.page }}{% endif %} · {{ c.token_count }} tokens</span></div>
+            <p class="rag-excerpt__text" style="font-size:13px">{{ c.text }}</p>
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}<p class="au-text-sm au-secondary au-mt-2">{{ 'This document has no chunks yet.' if doc.status != 'failed' else 'No chunks: the document failed to index.' }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="au-drawer__footer"><button type="button" class="au-btn au-btn--primary" data-drawer-close>Close</button></div>
+  </aside>
+</div>

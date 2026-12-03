@@ -1,0 +1,24 @@
+{% if refused %}
+<div class="rag-calm">
+  <h3>I cannot find this in the indexed documents.</h3>
+  <p>Retrieval found no excerpt for this question in <strong>{{ row.name }}</strong>, so the language model was not called. Try rephrasing, relax a metadata filter, or check that the document is indexed.</p>
+</div>
+<p class="rag-mono au-fs-xs rag-muted">no model call · {{ result.took_ms }} ms</p>
+{% else %}
+<section class="rag-answer" aria-labelledby="answer-title">
+  <span class="au-caption" id="answer-title">Answer</span>
+  <p class="rag-answer__text au-mt-2">{{ result.answer | cite_markers(count) }}</p>
+  <div class="rag-answer__foot">
+    <span>model {{ result.model }}</span>
+    <span>{{ result.usage.prompt_tokens }} in · {{ result.usage.completion_tokens }} out</span>
+    <span>{{ result.took_ms }} ms</span>
+    <span>{{ result.citations | length }} citation{{ '' if result.citations | length == 1 else 's' }}</span>
+  </div>
+</section>
+{% set items = result.retrieved %}
+<div class="rag-results-head">
+  <h2 class="rag-results-title">Sources</h2>
+  <span class="rag-mono au-fs-xs rag-muted">{{ items | length }} excerpt{{ '' if items | length == 1 else 's' }} sent to the model</span>
+</div>
+{% include "partials/excerpts.html" %}
+{% endif %}

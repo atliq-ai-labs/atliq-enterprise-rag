@@ -1,0 +1,208 @@
+"""Keys, the query log, the About page with the product documentation, and the command palette's data."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Query, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse
+from markdown_it import MarkdownIt
+from markdown_it.token import Token
+from markupsafe import Markup
+
+from atliq_rag import __version__
+from atliq_rag.core.auth import UI_KEY, KeyFileError
+from atliq_rag.core.errors import NotFound
+from atliq_rag.core.pagination import decode_cursor, encode_cursor
+from atliq_rag.db import repositories as repo
+from atliq_rag.ui.common import Protected, State
+from atliq_rag.ui.render import NAV, fragment, page, toast_header
+
+__all__ = ["router"]
+
+router = APIRouter(prefix="/ui", include_in_schema=False, dependencies=[Protected])
+
+DOC_ORDER = ("overview", "concepts", "api", "mcp", "access-control", "operations", "known-limitations")
+DOC_TITLES = {
+    "overview": "Overview",
+    "concepts": "Concepts",
+    "api": "REST API",
+    "mcp": "MCP server",
+    "access-control": "Access control",
+    "operations": "Operations",
+    "known-limitations": "Known limitations",
+}
+
+
+# ---------------------------------------------------------------------------------------------- keys
+
+
+@router.get("/keys", response_class=HTMLResponse)
+async def keys(request: Request, state: State) -> Response:
+    return page(request, "keys.html", title="Keys", active="keys", keys=state.keys.definitions(), key_file=state.settings.api_keys_file)
+
+
+@router.post("/keys/reload", response_class=HTMLResponse)
+async def reload_keys(request: Request, state: State) -> Response:
+    try:
+        count = state.keys.reload()
+    except KeyFileError as exc:
+        problems = [f"{d['field'] or 'file'}: {d['message']}" for d in exc.details]
+        return fragment(
+            request,
+            "partials/key_table.html",
+            status_code=200,
+            headers=toast_header("The key file is invalid. The current keys stay in place.", "error"),
+            keys=state.keys.definitions(),
+            problems=problems or [exc.message],
+        )
+    return fragment(
+        request,
+        "partials/key_table.html",
+        headers=toast_header(f"Reloaded {count} key{'s' if count != 1 else ''} from the key file."),
+        keys=state.keys.definitions(),
+        problems=[],
+    )
+
+
+# ---------------------------------------------------------------------------------------------- queries
+
+
+async def _queries(state: Any, collection: str, kind: str, cursor: str | None) -> dict[str, Any]:
+    before = decode_cursor(cursor)
+    async with state.db.session() as session:
+        collections = await repo.list_collections(session, UI_KEY, 200)
+        rows = await repo.list_query_log(
+            session,
+            50,
+            collection_id=collection or None,
+            kind=kind or None,
+            before_id=before if isinstance(before, int) else None,
+        )
+    names = {c.id: c.name for c in collections}
+    more = len(rows) > 50
+    return {
+        "rows": rows[:50],
+        "names": names,
+        "collections": collections[:200],
+        "collection": collection,
+        "kind": kind,
+        "next_cursor": encode_cursor(rows[49].id) if more else None,
+    }
+
+
+@router.get("/queries", response_class=HTMLResponse)
+async def queries(
+    request: Request, state: State, collection: str = "", kind: str = "", cursor: str | None = None
+) -> Response:
+    kind = kind if kind in ("query", "answer", "mcp") else ""
+    context = await _queries(state, collection, kind, cursor)
+    if request.headers.get("hx-request") == "true" and request.headers.get("hx-boosted") != "true":
+        return fragment(request, "partials/query_rows.html" if cursor else "partials/query_table.html", **context)
+    return page(request, "queries.html", title="Queries", active="queries", **context)
+
+
+# ---------------------------------------------------------------------------------------------- about
+
+
+@dataclass
+class Doc:
+    slug: str
+    title: str
+    html: Markup
+    headings: list[tuple[int, str, str]]
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "section"
+
+
+def render_markdown(source: str) -> tuple[Markup, list[tuple[int, str, str]]]:
+    """Markdown to HTML (raw HTML in the source is not passed through), with ids on the headings and the list of
+    headings for a table of contents."""
+    md = MarkdownIt("commonmark", {"html": False, "linkify": False}).enable("table")
+    tokens = md.parse(source)
+    headings: list[tuple[int, str, str]] = []
+    used: set[str] = set()
+    for i, token in enumerate(tokens):
+        if token.type == "heading_open":
+            inline: Token = tokens[i + 1]
+            slug = base = _slug(inline.content)
+            n = 2
+            while slug in used:
+                slug, n = f"{base}-{n}", n + 1
+            used.add(slug)
+            token.attrSet("id", slug)
+            level = int(token.tag[1])
+            if 2 <= level <= 3:
+                headings.append((level, inline.content, slug))
+        elif token.type == "link_open":
+            href = token.attrGet("href") or ""
+            if href.startswith("http"):
+                token.attrSet("rel", "noopener noreferrer")
+                token.attrSet("target", "_blank")
+    return Markup(md.renderer.render(tokens, md.options, {})), headings
+
+
+def load_docs(directory: Path) -> dict[str, Doc]:
+    docs: dict[str, Doc] = {}
+    if not directory.is_dir():
+        return docs
+    found = {p.stem: p for p in directory.glob("*.md")}
+    for slug in [*DOC_ORDER, *sorted(set(found) - set(DOC_ORDER))]:
+        path = found.get(slug)
+        if path is None:
+            continue
+        html, headings = render_markdown(path.read_text(encoding="utf-8"))
+        docs[slug] = Doc(slug, DOC_TITLES.get(slug, slug.replace("-", " ").title()), html, headings)
+    return docs
+
+
+@router.get("/about", response_class=HTMLResponse)
+@router.get("/about/{slug}", response_class=HTMLResponse)
+async def about(request: Request, state: State, slug: str = "overview") -> Response:
+    docs = load_docs(state.settings.docs_path)
+    if docs and slug not in docs:
+        raise NotFound(f"No page '{slug}' in the documentation")
+    current = docs.get(slug)
+    return page(
+        request,
+        "about.html",
+        title=current.title if current else "About",
+        active="about",
+        docs=list(docs.values()),
+        current=current,
+        info={
+            "version": __version__,
+            "embedding_model": state.settings.embedding_model_name,
+            "parser": state.settings.parser,
+            "llm_mode": state.settings.llm_mode,
+            "llm_model": state.settings.llm_model,
+            "telemetry": "OTLP" if state.settings.otlp_endpoint else "off",
+        },
+    )
+
+
+# ---------------------------------------------------------------------------------------------- palette
+
+
+@router.get("/palette.json")
+async def palette(state: State) -> Response:
+    async with state.db.session() as session:
+        rows = await repo.list_collections(session, UI_KEY, 200)
+    return JSONResponse(
+        {
+            "pages": [{"title": title, "url": url} for _, title, url in NAV],
+            "pipelines": [
+                {"title": r.name, "url": f"/ui/pipelines/{r.id}", "hint": r.description or "Pipeline", "search": f"/ui/search?pipeline={r.name}"}
+                for r in rows[:200]
+            ],
+            "docs": [{"title": DOC_TITLES.get(s, s), "url": f"/ui/about/{s}"} for s in DOC_ORDER],
+        }
+    )
+
+
+__all__ += ["Annotated", "Query"]

@@ -1,0 +1,10 @@
+{% if error %}
+  <div class="au-field__error" role="alert">! {{ error }}</div>
+{% elif not has_rules %}
+  <span class="rag-muted">Add a rule first.</span>
+{% elif found %}
+  <div class="rag-muted" style="margin-bottom:6px">For <span class="rag-mono">{{ path or '(empty path)' }}</span> the rules set:</div>
+  <div class="rag-chips">{% for k, v in found.items() %}<span class="au-tag au-tag--solid">{{ k }} = {{ v }}</span>{% endfor %}</div>
+{% else %}
+  <span class="rag-muted">No rule matches <span class="rag-mono">{{ path or '(empty path)' }}</span>. Rules match the path as <span class="rag-mono">/{{ (path or '') | trim('/') }}</span>.</span>
+{% endif %}

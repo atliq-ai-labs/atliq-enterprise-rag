@@ -1,0 +1,24 @@
+{# The numbered excerpt cards. `items` are query-response results; `terms` are emphasised. #}
+<ol class="rag-excerpts" aria-label="Excerpts">
+  {% for hit in items %}
+  <li class="rag-excerpt" id="excerpt-{{ loop.index }}" tabindex="-1">
+    <span class="rag-excerpt__n" aria-hidden="true">{{ '%02d' | format(loop.index) }}</span>
+    <div class="rag-excerpt__head">
+      <span class="rag-excerpt__title">{{ hit.title or 'Untitled' }}</span>
+      <span class="rag-excerpt__where">{% if hit.section %}{{ hit.section }}{% endif %}{% if hit.page %}{{ ' · ' if hit.section }}p. {{ hit.page }}{% endif %}</span>
+      <span class="rag-excerpt__score" title="Score">
+        {% for branch, rank in hit.ranks.items() %}<span class="au-tag" title="{{ branch }} rank {{ rank }}">{{ 'V' if branch == 'vector' else 'K' }}{{ rank }}</span> {% endfor %}
+        {{ '%.4f' | format(hit.score) }}
+      </span>
+    </div>
+    <p class="rag-excerpt__text{% if hit.text | length > 520 %} is-clamped{% endif %}" id="excerpt-text-{{ loop.index }}">{{ hit.text | highlight(terms) }}</p>
+    <div class="rag-excerpt__foot">
+      {% if hit.text | length > 520 %}<button type="button" class="au-btn au-btn--ghost au-btn--sm" data-toggle-clamp="excerpt-text-{{ loop.index }}" aria-expanded="false">Show more</button>{% endif %}
+      <span class="rag-citation" title="Citation id"><code>{{ hit.citation }}</code><button type="button" class="au-btn au-btn--ghost au-btn--icon au-btn--sm" data-copy="{{ hit.citation }}" aria-label="Copy the citation id {{ hit.citation }}"><span class="au-ic au-ic--copy" aria-hidden="true"></span></button></span>
+      {% for key, value in hit.metadata.items() if key not in ('doc_id', 'title', 'content_type') %}
+        <span class="au-tag" title="{{ key }}">{{ key }}: {{ value if value is string else value | join(', ') }}</span>
+      {% endfor %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
