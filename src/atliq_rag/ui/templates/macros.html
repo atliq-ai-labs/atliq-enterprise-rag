@@ -25,7 +25,7 @@
 {%- endmacro %}
 
 {% macro field_error(errors, name) -%}
-  <div class="au-field__error" data-error-for="{{ name }}" role="alert"{% if not errors.get(name) %} hidden{% endif %}>{% if errors.get(name) %}! {{ errors[name] }}{% endif %}</div>
+  <div class="au-field__error" data-error-for="{{ name }}" role="alert"{% if not errors.get(name) %} hidden{% endif %}>{% if errors.get(name) %}{{ errors[name] }}{% endif %}</div>
 {%- endmacro %}
 
 {% macro page_header(eyebrow, title, subtitle=None, desc=None) -%}

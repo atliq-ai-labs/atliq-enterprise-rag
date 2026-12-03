@@ -32,7 +32,7 @@
           <div class="au-field">
             <label class="au-field__label" for="password">Password</label>
             <input id="password" name="password" type="password" class="au-input" autocomplete="current-password" required{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
-            {% if error %}<div class="au-field__error" id="login-error" role="alert">! {{ error }}</div>{% endif %}
+            {% if error %}<div class="au-field__error" id="login-error" role="alert">{{ error }}</div>{% endif %}
           </div>
         </div>
         <div class="au-panel__footer">

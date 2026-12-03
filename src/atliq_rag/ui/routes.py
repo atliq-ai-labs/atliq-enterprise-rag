@@ -340,14 +340,8 @@ async def run_ingestion(request: Request, state: State, ref: str) -> Response:
         ]
     state.worker.wake()
     message = f"Queued {len(jobs)} sync job{'s' if len(jobs) != 1 else ''}." if jobs else "This pipeline has no sources to sync. Add one, or upload documents."
-    context = await detail_context(state, row)
-    return fragment(
-        request,
-        "partials/tab_jobs.html",
-        headers=toast_header(message, "info" if jobs else "note"),
-        **context,
-        **await pipeline_tabs.jobs_context(state, row),
-    )
+    context = {**await detail_context(state, row), **await pipeline_tabs.jobs_context(state, row)}
+    return fragment(request, "partials/tab_jobs.html", headers=toast_header(message, "info" if jobs else "note"), **context)
 
 
 @router.get("/pipelines/{ref}/export", response_class=HTMLResponse)

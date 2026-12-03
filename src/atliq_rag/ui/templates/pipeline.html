@@ -25,7 +25,7 @@
   </div>
 
   <section class="rag-section" style="padding-top:0" aria-labelledby="stages-title">
-    <div class="au-section__head"><span class="au-section__num">01</span><h2 class="au-section__title" id="stages-title">Stages</h2><span class="au-section__aside">Select a stage for its settings and the SDK code</span></div>
+    <div class="au-section__head"><span class="au-section__num">01</span><h2 class="au-section__title" id="stages-title">Stages</h2><span class="au-section__aside au-hide-sm">Select a stage for its settings and the SDK code</span></div>
     <div class="rag-strip">
       <ol class="au-stepper" aria-label="Pipeline stages">
         {% for s in stages %}
@@ -71,7 +71,7 @@
         <p class="au-text-sm">This removes {{ documents }} document{{ '' if documents == 1 else 's' }}, {{ chunks | number }} chunks and every source and job of this pipeline. It cannot be undone.</p>
         <div class="au-field au-mt-4"><label class="au-field__label" for="delete-confirm">Type {{ row.name }} to confirm</label><input id="delete-confirm" name="confirm" class="au-input au-input--mono" autocomplete="off" spellcheck="false" data-confirm-input></div>
       </div>
-      <div class="au-modal__footer"><button type="button" class="au-btn au-btn--ghost" data-dialog-close>Cancel</button><button type="submit" class="au-btn au-btn--danger" data-confirm-button disabled hx-delete="/ui/pipelines/{{ row.id }}" hx-include="closest form" hx-swap="none">! Delete pipeline</button></div>
+      <div class="au-modal__footer"><button type="button" class="au-btn au-btn--ghost" data-dialog-close>Cancel</button><button type="submit" class="au-btn au-btn--danger" data-confirm-button disabled hx-delete="/ui/pipelines/{{ row.id }}" hx-include="closest form" hx-swap="none">Delete pipeline</button></div>
     </form>
   </div>
 </dialog>

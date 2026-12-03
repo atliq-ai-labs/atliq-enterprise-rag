@@ -472,7 +472,7 @@
       var input = form.elements[field];
       var holder = $('[data-error-for="' + field + '"]', form);
       if (!holder) return;
-      if (errors[field]) { holder.textContent = "! " + errors[field]; holder.hidden = false; input.setAttribute("aria-invalid", "true"); }
+      if (errors[field]) { holder.textContent = errors[field]; holder.hidden = false; input.setAttribute("aria-invalid", "true"); }
       else { holder.textContent = ""; holder.hidden = true; input.removeAttribute("aria-invalid"); }
     });
     var submit = $("[type=submit]", form);
@@ -558,7 +558,7 @@
     else if (v.length > 100) message = "At most 100 values per filter.";
     else if (chips.some(function (c) { return c.key === k; })) message = "There is a filter on " + k + " already. Remove it first.";
     else if (op.value === "is" && v.length > 1) message = "\"is\" takes one value. Use \"any of\" for several.";
-    if (message) { error.textContent = "! " + message; error.hidden = false; (k ? values : key).focus(); return; }
+    if (message) { error.textContent = message; error.hidden = false; (k ? values : key).focus(); return; }
     error.hidden = true; error.textContent = "";
     chips.push({ key: k, op: op.value, values: v });
     setFilters(root, chips);

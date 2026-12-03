@@ -5,7 +5,7 @@
     <span class="rag-excerpt__n" aria-hidden="true">{{ '%02d' | format(loop.index) }}</span>
     <div class="rag-excerpt__head">
       <span class="rag-excerpt__title">{{ hit.title or 'Untitled' }}</span>
-      <span class="rag-excerpt__where">{% if hit.section %}{{ hit.section }}{% endif %}{% if hit.page %}{{ ' · ' if hit.section }}p. {{ hit.page }}{% endif %}</span>
+      <span class="rag-excerpt__where">{% if hit.section and hit.section != hit.title %}{{ hit.section }}{% endif %}{% if hit.page %}{{ ' · ' if hit.section and hit.section != hit.title }}p. {{ hit.page }}{% endif %}</span>
       <span class="rag-excerpt__score" title="Score">
         {% for branch, rank in hit.ranks.items() %}<span class="au-tag" title="{{ branch }} rank {{ rank }}">{{ 'V' if branch == 'vector' else 'K' }}{{ rank }}</span> {% endfor %}
         {{ '%.4f' | format(hit.score) }}
