@@ -46,7 +46,7 @@
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url(fonts/inter-latin-wght-normal.woff2) format("woff2-variations");
+  src: url(fonts/inter-latin-wght-normal.woff2) format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -3028,6 +3028,7 @@ details.au-dropdown > summary::-webkit-details-marker { display: none; }
   color: var(--au-inverse-fg);
   outline: none;
 }
+.au-menu__item:focus-visible { outline: 2px solid var(--au-inverse-fg); outline-offset: -4px; }
 .au-menu__item[aria-disabled="true"],
 .au-menu__item:disabled { opacity: 0.4; cursor: not-allowed; }
 .au-menu__item[aria-checked="true"]::before {
@@ -3350,6 +3351,7 @@ dialog.au-modal::backdrop { background: transparent; }
 }
 .au-cmdk__input::placeholder { color: var(--au-fg-3); opacity: 1; }
 .au-cmdk__input:focus-visible { outline: none; }
+.au-cmdk__bar:focus-within { outline: 2px solid var(--au-focus); outline-offset: -2px; }
 .au-cmdk__list {
   flex: 1 1 auto;
   min-block-size: 0;
@@ -3857,6 +3859,13 @@ dialog.au-modal::backdrop { background: transparent; }
 .au-node--end .au-node__type,
 .au-node--end .au-node__sub,
 .au-node--end .au-node__foot { color: var(--au-inverse-fg-2); }
+
+/* Badges inside the inverse header or body keep their text readable and get a visible box. */
+.au-node--approval .au-node__head .au-badge,
+.au-node--end .au-node__head .au-badge {
+  color: var(--au-inverse-fg);
+  border-color: var(--au-inverse-fg-2);
+}
 
 /* Selection and the executing pulse. */
 .au-node.is-selected,

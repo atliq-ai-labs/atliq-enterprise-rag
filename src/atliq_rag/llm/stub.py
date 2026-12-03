@@ -25,7 +25,11 @@ class StubModel:
         excerpt = first_excerpt(prompt)
         if excerpt:
             sentences = split_sentences(" ".join(excerpt.split()))
-            sentence = (sentences[0] if sentences else excerpt).strip()
+            sentence = ""
+            for candidate in sentences or [excerpt]:  # a bare heading is joined with the sentence after it
+                sentence = f"{sentence} {candidate}".strip()
+                if len(sentence.split()) >= 6:
+                    break
             text = f"According to the first excerpt: {sentence} [1]"
         else:
             text = "I cannot find this in the excerpts provided."

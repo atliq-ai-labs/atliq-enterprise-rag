@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
@@ -141,7 +141,10 @@ def render_markdown(source: str) -> tuple[Markup, list[tuple[int, str, str]]]:
                 headings.append((level, inline.content, slug))
         elif token.type == "link_open":
             href = token.attrGet("href") or ""
-            if href.startswith("http"):
+            page_link = re.fullmatch(r"([a-z-]+)\.md(#.*)?", href)
+            if page_link:
+                token.attrSet("href", f"/ui/about/{page_link.group(1)}{page_link.group(2) or ''}")
+            elif href.startswith("http"):
                 token.attrSet("rel", "noopener noreferrer")
                 token.attrSet("target", "_blank")
     return Markup(md.renderer.render(tokens, md.options, {})), headings
@@ -204,5 +207,3 @@ async def palette(state: State) -> Response:
         }
     )
 
-
-__all__ += ["Annotated", "Query"]

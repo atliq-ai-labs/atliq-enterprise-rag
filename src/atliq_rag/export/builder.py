@@ -44,6 +44,7 @@ class ExportArchive:
     document_count: int = 0
     document_bytes: int = 0
     paths: dict[str, str] = field(default_factory=dict)
+    document_sizes: dict[str, int] = field(default_factory=dict)
 
     @property
     def zip_bytes(self) -> bytes:
@@ -163,12 +164,14 @@ async def _build(
     has_uploads = any(d.source_id is None or d.source_id not in by_id for d in documents)
     spec = build_spec(row, sources, parser=state.settings.parser, include_documents=include_documents, has_uploads=has_uploads)
     stored: dict[str, bytes | str] = {}
+    sizes: dict[str, int] = {}
     if include_documents:
         for doc in documents:
             data = await state.blobs.read(doc.id) if read_documents else b""
             if data is None:
                 continue  # the original is gone: the project is exported without it
             stored[paths[doc.id]] = data
+            sizes[paths[doc.id]] = doc.bytes
     settings: dict[str, Any] = {"documents": stored}
     if include_queries:
         settings["queries"] = queries
@@ -176,7 +179,7 @@ async def _build(
         files = render_pipeline_project(spec, settings)
     except ConfigurationError as exc:
         raise ValidationFailed(f"The collection cannot be exported: {exc}") from exc
-    return ExportArchive(files, spec, document_count=len(stored), document_bytes=total, paths=paths)
+    return ExportArchive(files, spec, document_count=len(stored), document_bytes=total, paths=paths, document_sizes=sizes)
 
 
 async def build_export(
@@ -191,9 +194,5 @@ async def preview_export(
 ) -> list[tuple[str, int]]:
     """The files an export would contain, with sizes (documents are listed by their stored size)."""
     archive = await _build(state, row, include_documents=include_documents, include_queries=include_queries, read_documents=False)
-    sizes = {PurePosixPath("data", path).as_posix(): 0 for path in archive.paths.values()}
-    out: list[tuple[str, int]] = []
-    for path in archive.files.paths():
-        out.append((path, len(archive.files[path])))
-    _ = sizes
-    return out
+    stored = {PurePosixPath("data", path).as_posix(): size for path, size in archive.document_sizes.items()}
+    return [(path, stored.get(path, len(archive.files[path]))) for path in archive.files.paths()]

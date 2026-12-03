@@ -78,7 +78,6 @@
     orb: function (nx, ny, w, h, t, o) {
       var aspect = w / h;
       var cx = aspect > 1.15 ? 0.74 : 0.5, cy = 0.5;
-      var r = Math.min(0.4 * aspect, 0.4);
       var px = (nx - cx) * aspect, py = ny - cy;
       var rr = Math.min(0.4, 0.4 * aspect);
       var dx = px / rr, dy = py / rr;

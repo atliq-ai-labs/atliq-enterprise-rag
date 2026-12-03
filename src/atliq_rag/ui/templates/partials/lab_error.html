@@ -1,6 +1,6 @@
 <div class="au-banner au-banner--hatch" role="alert">
   <div class="au-banner__body">
-    <span class="au-banner__title">{{ 'The language model did not answer' if status_code == 502 else 'This request cannot run' }}</span>
+    <span class="au-banner__title">{{ 'The language model did not answer' if error_status == 502 else 'This request cannot run' }}</span>
     <span class="au-banner__text">{{ message }}</span>
     {% if field_errors %}<ul style="margin:6px 0 0;padding-left:18px">{% for d in field_errors %}<li>{{ d.field }}: {{ d.message }}</li>{% endfor %}</ul>{% endif %}
   </div>

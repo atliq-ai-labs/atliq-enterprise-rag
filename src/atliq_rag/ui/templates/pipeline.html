@@ -12,7 +12,7 @@
     </div>
     <div class="au-page-header__actions">
       <a class="au-btn au-btn--secondary" href="/ui/search?pipeline={{ row.name }}">Search</a>
-      <button type="button" class="au-btn au-btn--secondary" data-dialog-open="export-dialog" hx-get="/ui/pipelines/{{ row.id }}/export" hx-target="#export-dialog-body" hx-swap="innerHTML" data-skeleton-target>Export as code</button>
+      <button type="button" class="au-btn au-btn--secondary" data-dialog-open="export-dialog" hx-get="/ui/pipelines/{{ row.id }}/export" hx-target="#export-dialog-body" hx-swap="innerHTML">Export as code</button>
       <button type="button" class="au-btn au-btn--primary au-btn--arrow" hx-post="/ui/pipelines/{{ row.id }}/ingest" hx-target="#tabpanel" hx-swap="innerHTML" hx-boost="false">Run ingestion</button>
     </div>
   </div>
@@ -60,12 +60,12 @@
 </div>
 
 <dialog class="au-modal" id="export-dialog" aria-labelledby="export-title">
-  <div class="au-modal__dialog au-modal__dialog--lg" id="export-dialog-body"><div class="au-modal__body"><div class="rag-skeleton" aria-busy="true"><span class="au-skeleton au-skeleton--title"></span><span class="au-skeleton au-skeleton--row"></span><span class="au-skeleton au-skeleton--row"></span></div></div></div>
+  <div class="au-modal__dialog au-modal__dialog--lg" id="export-dialog-body" data-skeleton="panel"><div class="au-modal__body"><div class="rag-skeleton" aria-busy="true"><span class="au-skeleton au-skeleton--title"></span><span class="au-skeleton au-skeleton--row"></span><span class="au-skeleton au-skeleton--row"></span></div></div></div>
 </dialog>
 
 <dialog class="au-modal" id="delete-pipeline" aria-labelledby="delete-title">
   <div class="au-modal__dialog au-modal__dialog--sm" role="alertdialog">
-    <form hx-delete="/ui/pipelines/{{ row.id }}" hx-swap="none" hx-boost="false" data-confirm-name="{{ row.name }}" onsubmit="return false">
+    <form data-confirm-name="{{ row.name }}" onsubmit="return false">
       <div class="au-modal__header"><div class="au-modal__titles"><span class="au-modal__eyebrow">Delete pipeline</span><h2 class="au-modal__title" id="delete-title">Delete {{ row.name }}?</h2></div><button type="button" class="au-btn au-btn--ghost au-btn--icon au-btn--sm au-modal__close" aria-label="Close" data-dialog-close><span class="au-ic au-ic--cross" aria-hidden="true"></span></button></div>
       <div class="au-modal__body">
         <p class="au-text-sm">This removes {{ documents }} document{{ '' if documents == 1 else 's' }}, {{ chunks | number }} chunks and every source and job of this pipeline. It cannot be undone.</p>

@@ -2,7 +2,7 @@
    Everything here uses the kit's tokens (--au-*): strictly achromatic, square corners, hairlines. */
 
 html { scroll-padding-top: calc(var(--au-topbar-h) + 16px); }
-body.au-root { margin: 0; min-block-size: 100vh; background: var(--au-bg); color: var(--au-fg); }
+body.au-body { margin: 0; min-block-size: 100vh; background: var(--au-bg); color: var(--au-fg); }
 [hidden] { display: none !important; }
 
 /* ---------- Page rhythm ---------- */
@@ -152,7 +152,7 @@ dialog.au-modal .au-modal__dialog { max-inline-size: 100%; }
 
 /* ---------- Login ---------- */
 .rag-login { position: relative; min-block-size: 100vh; min-block-size: 100dvh; display: grid; place-items: center; padding: 24px 16px; overflow: hidden; }
-.rag-login canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0.55; }
+.rag-login canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0.3; }
 .rag-login__panel { position: relative; inline-size: min(400px, 100%); }
 .rag-login__panel .au-panel__body { padding: 28px 24px 8px; }
 .rag-login__title { font-family: var(--au-font-display); font-style: italic; font-size: 40px; line-height: 1.05; margin: 0 0 6px; font-weight: 400; }

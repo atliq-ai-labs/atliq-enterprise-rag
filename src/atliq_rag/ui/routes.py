@@ -9,9 +9,8 @@ from __future__ import annotations
 import json
 import re
 from typing import Annotated, Any
-from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, FastAPI, Form, Query, Request, Response
+from fastapi import APIRouter, FastAPI, Form, Header, Query, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -27,7 +26,7 @@ from atliq_rag.export.builder import ExportTooLarge, build_export, preview_expor
 from atliq_rag.ingest.chunker import DEFAULT_CHUNK_MAX_TOKENS, DEFAULT_CHUNK_OVERLAP_TOKENS
 from atliq_rag.state import AppState
 from atliq_rag.ui import admin, labs, pipeline_tabs
-from atliq_rag.ui.common import Protected, State, load_pipeline, login_redirect, ui_error
+from atliq_rag.ui.common import Protected, State, load_pipeline, login_redirect
 from atliq_rag.ui.render import UI_DIR, fragment, page, toast_header
 from atliq_rag.ui.session import COOKIE, LIFETIME_SECONDS, LoginRequired, check_credentials, issue_cookie, read_cookie
 from atliq_rag.ui.snippets import STAGES, snippet_for
@@ -135,6 +134,11 @@ def _new_form_defaults() -> dict[str, Any]:
     }
 
 
+def _location(path: str) -> str:
+    """``HX-Location``: navigate like a boosted link (no full page reload)."""
+    return json.dumps({"path": path, "target": "body", "swap": "innerHTML"})
+
+
 def _errors(exc: ValidationFailed) -> dict[str, str]:
     out: dict[str, str] = {}
     for detail in exc.details or []:
@@ -181,7 +185,7 @@ async def create_pipeline(
     except ApiError as exc:
         errors = {"name": exc.message} if exc.code == "COLLECTION_EXISTS" else {"form": exc.message}
         return fragment(request, "partials/new_pipeline_form.html", status_code=exc.status, form=form, errors=errors, limit=EMBEDDING_INPUT_LIMIT)
-    return Response(status_code=204, headers={"HX-Redirect": f"/ui/pipelines/{created.id}"})
+    return Response(status_code=204, headers={"HX-Location": _location(f"/ui/pipelines/{created.id}")})
 
 
 # ---------------------------------------------------------------------------------------------- detail
@@ -221,7 +225,7 @@ async def delete_pipeline(state: State, ref: str, confirm: Annotated[str, Form()
     if confirm != row.name:
         raise ValidationFailed.field("confirm", f"Type {row.name} to confirm")
     await api_collections.delete_collection(row.id, state, UI_KEY)
-    return Response(status_code=204, headers={"HX-Redirect": "/ui/pipelines", **toast_header(f"Deleted {row.name}.")})
+    return Response(status_code=204, headers={"HX-Location": _location("/ui/pipelines"), **toast_header(f"Deleted {row.name}.")})
 
 
 # ---------------------------------------------------------------------------------------------- stages
@@ -277,6 +281,7 @@ async def update_settings(
     top_k: Annotated[str | None, Form()] = None,
     model: Annotated[str | None, Form()] = None,
     instructions: Annotated[str | None, Form()] = None,
+    x_undo: Annotated[str | None, Header()] = None,
 ) -> Response:
     row = await load_pipeline(state, ref)
     before = merge_settings(row.settings, None)
@@ -312,10 +317,11 @@ async def update_settings(
     fresh = await load_pipeline(state, updated.id)
     undo = {"method": "PATCH", "url": f"/ui/pipelines/{row.id}/settings/{stage}", "values": undo_values, "target": "#stage-panel"}
     label = "Retrieval" if stage == "retrieve" else "Answer"
+    toast = toast_header(f"Restored the previous {label.lower()} settings.") if x_undo else toast_header(f"{label} settings saved.", "info", undo=undo)
     return fragment(
         request,
         "partials/stage_panel.html",
-        headers=toast_header(f"{label} settings saved.", "info", undo=undo),
+        headers=toast,
         **await stage_context(request, state, fresh, stage),
     )
 
@@ -391,5 +397,3 @@ def mount_ui(app: FastAPI) -> None:
         app.include_router(module_router)
     app.add_exception_handler(LoginRequired, login_redirect)  # type: ignore[arg-type]
 
-
-__all__ += ["Depends", "json", "urlencode", "ui_error"]

@@ -13,6 +13,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
 
+from atliq.rag.util import STOPWORDS
+
 from atliq_rag import __version__
 from atliq_rag.config import Settings
 
@@ -66,14 +68,20 @@ def clock(value: datetime | None) -> str:
     return value.astimezone(UTC).strftime("%H:%M:%S") if value else ""
 
 
+_QUESTION_WORDS = frozenset(
+    "what how who whom whose when where which why does did can could should would about into".split()
+)
+
+
 def highlight(text: str, terms: list[str]) -> Markup:
-    """The text with each query term wrapped in ``<mark>`` (the text itself is escaped first)."""
+    """The text with each query term (whole words, stop words left out) wrapped in ``<mark>``; the text itself is
+    escaped first."""
     escaped = str(escape(text))
-    words = sorted({t for t in terms if len(t) > 1}, key=len, reverse=True)
+    words = sorted({t for t in terms if len(t) > 1 and t.lower() not in STOPWORDS | _QUESTION_WORDS}, key=len, reverse=True)
     if not words:
         return Markup(escaped)
-    pattern = re.compile("|".join(re.escape(str(escape(w))) for w in words), re.IGNORECASE)
-    return Markup(pattern.sub(lambda m: f'<mark class="au-mark">{m.group(0)}</mark>', escaped))
+    pattern = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(str(escape(w))) for w in words) + r")(?!\w)", re.IGNORECASE)
+    return Markup(pattern.sub(lambda m: f'<mark class="au-hit">{m.group(0)}</mark>', escaped))
 
 
 def duration(milliseconds: int | None) -> str:

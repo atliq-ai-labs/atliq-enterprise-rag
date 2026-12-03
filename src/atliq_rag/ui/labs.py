@@ -112,7 +112,7 @@ async def answer_page(
 
 
 def _error(request: Request, message: str, status: int, field_errors: list[dict[str, str]] | None = None) -> Response:
-    return fragment(request, "partials/lab_error.html", status_code=status, message=message, field_errors=field_errors or [])
+    return fragment(request, "partials/lab_error.html", status_code=status, message=message, field_errors=field_errors or [], error_status=status)
 
 
 async def _prepare(

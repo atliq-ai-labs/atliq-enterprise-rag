@@ -81,7 +81,7 @@ async def sources_context(state: AppState, row: CollectionRow, *, form: dict[str
     return {
         "row": row,
         "sources": sources[:100],
-        "form": form or {"type": "folder", "name": "", "path": state.settings.data_dir, "include": "", "exclude": "", "base_url": "", "max_pages": 200, "max_depth": 3, "delete_missing": False, "rules": [], "defaults": []},
+        "form": form or {"type": "folder", "name": "", "path": state.settings.data_dir, "include": "", "exclude": "", "base_url": "", "max_pages": 200, "max_depth": 3, "delete_missing": False, "rules_seed": [], "defaults_seed": []},
         "errors": errors or {},
         "data_dir": state.settings.data_dir,
     }
@@ -231,7 +231,9 @@ async def create_source(
     form: dict[str, Any] = {
         "type": type, "name": name.strip(), "path": path, "include": include, "exclude": exclude, "base_url": base_url,
         "max_pages": max_pages, "max_depth": max_depth, "same_origin": same_origin is not None, "delete_missing": delete_missing is not None,
-        "rules": rule_list, "defaults": [{"key": k, "value": ", ".join(v) if isinstance(v, list) else v} for k, v in default_map.items()],
+        "rules": rule_list,
+        "rules_seed": [[r.get("path_regex", ""), k, v] for r in rule_list if isinstance(r, dict) for k, v in (r.get("set") or {}).items()],
+        "defaults_seed": [[k, ", ".join(v) if isinstance(v, list) else v] for k, v in default_map.items()],
     }
     try:
         if type == "folder":

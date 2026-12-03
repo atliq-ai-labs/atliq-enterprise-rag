@@ -50,7 +50,7 @@
           if (window.htmx) {
             window.htmx.ajax(opts.undo.method || "PATCH", opts.undo.url, {
               target: opts.undo.target || "#stage-drawer", swap: "innerHTML", values: opts.undo.values || {},
-              headers: { "X-CSRF-Token": csrf() }
+              headers: { "X-CSRF-Token": csrf(), "X-Undo": "1" }
             });
           }
         }
@@ -383,7 +383,7 @@
   var ALLOWED = ["pdf", "docx", "xlsx", "html", "htm", "md", "markdown", "txt"];
   function humanSize(n) { return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
   function uploadFiles(zone, files) {
-    var list = $(".rag-file-list", zone.parentNode.parentNode) || $(".rag-file-list", zone.parentNode);
+    var list = $(".rag-file-list", zone.closest("[data-upload-root]"));
     var url = zone.getAttribute("data-url");
     var maxMb = parseInt(zone.getAttribute("data-max-mb") || "25", 10);
     var editor = $("[data-kv-editor=meta]", zone.closest("[data-upload-root]") || doc);
@@ -664,6 +664,49 @@
     }
   });
 
+  /* ------------------------------------------------------------------ small widgets */
+  // typed-name confirmation (delete a pipeline)
+  doc.addEventListener("input", function (event) {
+    var input = event.target.closest && event.target.closest("[data-confirm-input]");
+    if (!input) return;
+    var form = input.closest("form");
+    var button = $("[data-confirm-button]", form);
+    if (button) button.disabled = input.value.trim() !== form.getAttribute("data-confirm-name");
+  });
+  // details-based menus close on an outside click, on Escape and when an item is chosen
+  doc.addEventListener("click", function (event) {
+    $$("details[data-dropdown][open]").forEach(function (menu) {
+      if (!menu.contains(event.target) || (event.target.closest && event.target.closest(".au-menu__item"))) menu.removeAttribute("open");
+    });
+  });
+  doc.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    $$("details[data-dropdown][open]").forEach(function (menu) { menu.removeAttribute("open"); var s = $("summary", menu); if (s) s.focus(); });
+  });
+  // folder or crawl fields
+  doc.addEventListener("change", function (event) {
+    var radio = event.target;
+    if (!radio.matches || !radio.matches("[data-source-type]")) return;
+    var form = radio.closest("form");
+    $$("[data-for]", form).forEach(function (part) { part.hidden = part.getAttribute("data-for") !== radio.value; });
+  });
+  // the export download link follows the options
+  function syncExport() {
+    var form = $("#export-form");
+    var link = $("#export-download");
+    if (!form || !link) return;
+    var params = [];
+    if (form.elements.include_documents && form.elements.include_documents.checked) params.push("include_documents=1");
+    if (form.elements.include_queries && form.elements.include_queries.checked) params.push("include_queries=1");
+    link.href = link.getAttribute("data-export-base") + (params.length ? "?" + params.join("&") : "");
+    var blocked = !!$("[data-export-error]", form);
+    link.setAttribute("aria-disabled", blocked ? "true" : "false");
+    link.style.pointerEvents = blocked ? "none" : "";
+    link.style.opacity = blocked ? "0.4" : "";
+  }
+  doc.addEventListener("change", function (event) { if (event.target.closest && event.target.closest("#export-form")) syncExport(); });
+  doc.addEventListener("htmx:afterSwap", function (event) { if (event.detail.target && event.detail.target.id && event.detail.target.id.indexOf("export") === 0) syncExport(); });
+
   /* ------------------------------------------------------------------ page init (first load and every swap) */
   function init(root) {
     initEditors(root);
@@ -671,6 +714,7 @@
     $$("[data-filters]", root).forEach(renderFilters);
     $$("form[data-lab]", root).forEach(renderRecall);
     clampButtons(root);
+    $$("dialog[data-reopen]", root).forEach(function (d) { d.removeAttribute("data-reopen"); if (!d.open) d.showModal(); });
     if (root === doc && /[?&]new=1/.test(window.location.search) && $("#new-pipeline") && !$("#new-pipeline").open) {
       $("#new-pipeline").showModal();
     }
