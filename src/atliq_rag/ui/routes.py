@@ -395,7 +395,10 @@ async def run_ingestion(request: Request, state: State, ref: str) -> Response:
     return fragment(
         request,
         "partials/tab_jobs.html",
-        headers=toast_header(message, "info" if jobs else "note"),
+        headers={
+            **toast_header(message, "info" if jobs else "note"),
+            "HX-Push-Url": f"/ui/pipelines/{row.id}?tab=jobs",
+        },
         **context,
     )
 

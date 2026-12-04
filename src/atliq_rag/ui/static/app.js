@@ -142,32 +142,76 @@
     if (event.target.tagName === "DIALOG" && event.target.classList.contains("au-modal")) event.target.close();
   });
 
-  /* ------------------------------------------------------------------ stage drawer */
-  var drawerOpener = null;
+  /* ------------------------------------------------------------------ drawers (stage settings and document detail)
+     A drawer is modal: while it is open the page behind is inert, Tab cycles inside it, and closing it returns focus
+     to the control that opened it. */
+  var drawerOpener = null, drawerOpenerRow = "", drawerOpenerStage = "";
+  function drawerRequest(elt) {
+    if (!elt || !elt.getAttribute) return false;
+    var target = elt.getAttribute("hx-target");
+    return elt.hasAttribute("data-stage") || target === "#stage-drawer" || target === "#doc-drawer";
+  }
   doc.addEventListener("htmx:beforeRequest", function (event) {
     var elt = event.detail.elt;
-    if (elt.hasAttribute && elt.hasAttribute("data-stage")) {
-      drawerOpener = elt;
-      $$("[data-stage]").forEach(function (b) { b.setAttribute("aria-pressed", b === elt ? "true" : "false"); });
-    }
+    if (!drawerRequest(elt)) return;
+    drawerOpener = elt;
+    var row = elt.closest("tr[id]");
+    drawerOpenerRow = row ? row.id : "";
+    drawerOpenerStage = elt.getAttribute("data-stage") || "";
+    if (drawerOpenerStage) $$("[data-stage]").forEach(function (b) { b.setAttribute("aria-pressed", b === elt ? "true" : "false"); });
   });
   function drawer() { return $("[data-drawer]"); }
+  function shell() { return $(".au-shell"); }
+  function setPageInert(on) {
+    var node = shell();
+    if (!node) return;
+    if (on) { node.setAttribute("inert", ""); node.setAttribute("aria-hidden", "true"); }
+    else { node.removeAttribute("inert"); node.removeAttribute("aria-hidden"); }
+  }
+  function restoreFocus() {
+    var target = null;
+    if (drawerOpener && doc.contains(drawerOpener) && drawerOpener.offsetParent !== null) target = drawerOpener;
+    if (!target && drawerOpenerStage) target = $('[data-stage="' + drawerOpenerStage + '"]');
+    if (!target && drawerOpenerRow) {
+      var row = doc.getElementById(drawerOpenerRow);
+      target = row && ($(".rag-doc-title button", row) || $("summary", row));
+    }
+    if (target && target.focus) target.focus();
+    drawerOpener = null; drawerOpenerRow = ""; drawerOpenerStage = "";
+  }
   function closeDrawer() {
     var host = $("#stage-drawer");
     if (host) host.innerHTML = "";
     var panel = $("#doc-drawer");
     if (panel) panel.innerHTML = "";
     $$("[data-stage]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
-    if (drawerOpener && doc.contains(drawerOpener)) drawerOpener.focus();
-    drawerOpener = null;
+    setPageInert(false);
+    restoreFocus();
   }
   doc.addEventListener("htmx:afterSwap", function (event) {
     var host = event.detail.target;
-    if (host && (host.id === "stage-drawer" || host.id === "doc-drawer")) {
-      var close = $(".au-drawer__close", host);
-      var active = doc.activeElement;
-      if (!host.contains(active) && close) close.focus();
-    }
+    if (!host || (host.id !== "stage-drawer" && host.id !== "doc-drawer")) return;
+    if (!$("[data-drawer]", host)) { if (!drawer()) setPageInert(false); return; }
+    var other = host.id === "stage-drawer" ? $("#doc-drawer") : $("#stage-drawer");
+    if (other) other.innerHTML = "";
+    setPageInert(true);
+    var close = $(".au-drawer__close", host);
+    if (close) close.focus();
+  });
+  function drawerFocusables(host) {
+    return $$('a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])', host)
+      .filter(function (n) { return n.offsetParent !== null || n === doc.activeElement; });
+  }
+  doc.addEventListener("keydown", function (event) {
+    if (event.key !== "Tab") return;
+    var open = drawer();
+    if (!open || $("dialog[open]")) return;
+    var list = drawerFocusables(open);
+    if (!list.length) { event.preventDefault(); return; }
+    var first = list[0], last = list[list.length - 1], active = doc.activeElement;
+    if (!open.contains(active)) { event.preventDefault(); first.focus(); }
+    else if (event.shiftKey && active === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); }
   });
   doc.addEventListener("click", function (event) {
     if (event.target.closest && event.target.closest("[data-drawer-close]")) { closeDrawer(); return; }
@@ -394,6 +438,7 @@
       if (done === pending) {
         var target = $("#document-table");
         if (target && window.htmx) window.htmx.ajax("GET", zone.getAttribute("data-refresh"), { target: "#document-table", swap: "outerHTML" });
+        liveKick();
       }
     }
     Array.prototype.forEach.call(files, function (file) {
@@ -433,6 +478,7 @@
         if (xhr.status === 200 || xhr.status === 202) {
           bar.classList.add("au-progress--done"); bar.style.setProperty("--au-progress", "100%");
           status.textContent = body.duplicate ? "Already indexed" : "Queued for indexing";
+          if (!body.duplicate && body.document_id) { row.setAttribute("data-upload-doc", body.document_id); status.setAttribute("data-upload-status", ""); }
         } else { bar.remove(); fail(body.message || ("Upload failed (" + xhr.status + ")")); }
         finished();
       });
@@ -683,6 +729,13 @@
     if (event.key !== "Escape") return;
     $$("details[data-dropdown][open]").forEach(function (menu) { menu.removeAttribute("open"); var s = $("summary", menu); if (s) s.focus(); });
   });
+  // the help under "Default mode" describes the selected mode
+  doc.addEventListener("change", function (event) {
+    var radio = event.target;
+    if (!radio.matches || !radio.matches("input[type=radio][name=mode]")) return;
+    var scope = radio.closest(".au-field") || doc;
+    $$("[data-mode-help]", scope).forEach(function (note) { note.hidden = note.getAttribute("data-mode-help") !== radio.value; });
+  });
   // folder or crawl fields
   doc.addEventListener("change", function (event) {
     var radio = event.target;
@@ -707,8 +760,97 @@
   doc.addEventListener("change", function (event) { if (event.target.closest && event.target.closest("#export-form")) syncExport(); });
   doc.addEventListener("htmx:afterSwap", function (event) { if (event.detail.target && event.detail.target.id && event.detail.target.id.indexOf("export") === 0) syncExport(); });
 
+  /* ------------------------------------------------------------------ theme toggle
+     The button's label already says what it does ("Switch to dark theme"), so it is not also a pressed toggle. */
+  function plainThemeToggle() {
+    $$("[data-au-theme-toggle]").forEach(function (button) { button.removeAttribute("aria-pressed"); });
+  }
+  new MutationObserver(function (records) {
+    records.forEach(function (r) { if (r.target.hasAttribute("data-au-theme-toggle")) r.target.removeAttribute("aria-pressed"); });
+  }).observe(doc.documentElement, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"], attributeOldValue: false });
+  doc.addEventListener("DOMContentLoaded", plainThemeToggle);
+
+  /* ------------------------------------------------------------------ live pipeline page
+     The header counts, the stage rail, the tab badges, the document table and the upload rows follow the server:
+     the page asks for a small summary every few seconds (sooner while work is running) and refreshes what changed. */
+  var live = { timer: null, url: "", sig: "", busy: false };
+  function liveRoot() { return $("[data-live-url]"); }
+  function setText(selector, text) { var node = $(selector); if (node && node.textContent !== text) node.textContent = text; }
+  function groups(n) { return Number(n).toLocaleString("en-US"); }
+  function trackedUploads() { return $$("[data-upload-doc]").filter(function (li) { return li.getAttribute("data-upload-final") !== "1"; }); }
+  function applySummary(s) {
+    setText('[data-live="documents"]', groups(s.documents));
+    setText('[data-live="doc-note"]', s.failed + " failed · " + s.processing + " processing");
+    setText('[data-live="chunks"]', groups(s.chunks));
+    setText('[data-live="stage-sources"]', s.sources + " defined");
+    setText('[data-live="stage-index"]', groups(s.chunks) + " rows");
+    setText('[data-live="tab-documents"]', String(s.documents));
+    setText('[data-live="tab-sources"]', String(s.sources));
+    var jobs = $('[data-live="tab-jobs"]');
+    if (jobs) {
+      var text = s.jobs_active ? s.jobs_active + " active" : String(s.jobs_total);
+      if (jobs.textContent !== text) jobs.textContent = text;
+      jobs.hidden = !s.jobs_active && !s.jobs_total;
+    }
+    var step = $('[data-live-step="sources"]');
+    if (step) { step.classList.toggle("is-done", s.sources > 0); step.classList.toggle("is-pending", s.sources === 0); }
+    trackedUploads().forEach(function (li) {
+      var info = (s.document_status || {})[li.getAttribute("data-upload-doc")];
+      var label = $("[data-upload-status]", li);
+      if (!info || !label) return;
+      if (info.status === "ready") { label.textContent = "Indexed"; li.setAttribute("data-upload-final", "1"); }
+      else if (info.status === "failed") { label.textContent = "Indexing failed" + (info.error ? ": " + info.error : ""); li.setAttribute("data-upload-final", "1"); }
+      else label.textContent = "Indexing";
+    });
+    var sig = [s.documents, s.processing, s.failed, s.chunks, s.sources, s.jobs_total, s.jobs_active].join("|");
+    if (sig !== live.sig && window.htmx) {
+      var base = (liveRoot().getAttribute("data-live-url") || "").replace(/\/summary$/, "");
+      var table = $("#document-table");
+      if (table && $$("tbody tr", table).length <= 25 && !$("details[open]", table)) {
+        var chip = $(".au-chip[aria-pressed=true]", table);
+        var status = chip ? ((chip.getAttribute("hx-get") || "").split("status=")[1] || "") : "";
+        var q = $("#doc-search"), query = q ? encodeURIComponent(q.value) : "";
+        window.htmx.ajax("GET", base + "/documents?status=" + status + "&q=" + query, { target: "#document-table", swap: "outerHTML" });
+      }
+      if ($("#job-table")) window.htmx.ajax("GET", base + "/jobs", { target: "#job-table", swap: "outerHTML" });
+      if ($("#source-list") && !$("dialog[open]")) window.htmx.ajax("GET", base + "/sources", { target: "#source-list", swap: "outerHTML" });
+    }
+    live.sig = sig;
+    live.busy = s.processing > 0 || s.jobs_active > 0 || trackedUploads().length > 0;
+  }
+  function liveTick() {
+    live.timer = null;
+    var root = liveRoot();
+    if (!root) { live.url = ""; return; }
+    var url = root.getAttribute("data-live-url");
+    if (url !== live.url) { live.url = url; live.sig = root.getAttribute("data-live-sig") || ""; }
+    var ids = trackedUploads().map(function (li) { return li.getAttribute("data-upload-doc"); }).slice(0, 50);
+    var request = window.fetch(url + (ids.length ? "?docs=" + ids.join(",") : ""), { credentials: "same-origin", headers: { Accept: "application/json" } });
+    request.then(function (r) { return r.ok ? r.json() : null; }).then(function (data) { if (data && liveRoot()) applySummary(data); })
+      .catch(function () { /* the next tick tries again */ })
+      .then(liveSchedule);
+  }
+  function liveSchedule(delay) {
+    if (live.timer || !liveRoot()) return;
+    var wait = typeof delay === "number" ? delay : (doc.hidden ? 15000 : live.busy ? 2000 : 5000);
+    live.timer = window.setTimeout(liveTick, wait);
+  }
+  function liveKick() {
+    if (!liveRoot()) return;
+    live.busy = true;
+    if (live.timer) { window.clearTimeout(live.timer); live.timer = null; }
+    liveSchedule(400);
+  }
+  doc.addEventListener("htmx:afterRequest", function (event) {
+    var path = event.detail && event.detail.pathInfo ? event.detail.pathInfo.requestPath || "" : "";
+    if (/\/(sync|ingest|reindex)$/.test(path) || /\/sources$/.test(path) || /\/documents\/[^/]+$/.test(path)) liveKick();
+  });
+  doc.addEventListener("visibilitychange", function () { if (!doc.hidden) liveKick(); });
+
   /* ------------------------------------------------------------------ page init (first load and every swap) */
   function init(root) {
+    liveSchedule(1500);
+    plainThemeToggle();
     initEditors(root);
     $$("form[data-new-pipeline]", root).forEach(validateNewPipeline);
     $$("[data-filters]", root).forEach(renderFilters);

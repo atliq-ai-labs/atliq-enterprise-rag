@@ -74,6 +74,8 @@ class Settings:
     log_level: str = "info"
     #: where folder sources may read from, and where uploaded originals are kept (``<data_dir>/blobs``)
     data_dir: str = "/data"
+    #: hosts, addresses or CIDR ranges a crawl source may reach although they are not public (``CRAWL_ALLOW_HOSTS``)
+    crawl_allow_hosts: str = ""
     blobs_dir: str = ""
     docs_dir: str = ""
     session_secret: str = field(default="", repr=False)
@@ -166,6 +168,7 @@ class Settings:
             otel_capture_content=_bool(e, "OTEL_CAPTURE_CONTENT", False),
             log_level=level,
             data_dir=text("DATA_DIR", defaults.data_dir),
+            crawl_allow_hosts=e.get("CRAWL_ALLOW_HOSTS", "").strip(),
             blobs_dir=e.get("BLOBS_DIR", "").strip(),
             docs_dir=e.get("DOCS_DIR", "").strip(),
             session_secret=e.get("SESSION_SECRET", "").strip(),

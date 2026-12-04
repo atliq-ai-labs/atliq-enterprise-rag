@@ -48,7 +48,6 @@ async def keys(request: Request, state: State) -> Response:
         title="Keys",
         active="keys",
         keys=state.keys.definitions(),
-        key_file=state.settings.api_keys_file,
     )
 
 
@@ -148,14 +147,17 @@ def render_markdown(source: str) -> tuple[Markup, list[tuple[int, str, str]]]:
             level = int(token.tag[1])
             if 2 <= level <= 3:
                 headings.append((level, inline.content, slug))
-        elif token.type == "link_open":
-            href = str(token.attrGet("href") or "")
-            page_link = re.fullmatch(r"([a-z-]+)\.md(#.*)?", href)
+    for token in tokens:
+        for child in token.children or []:  # links live in the children of an inline token
+            if child.type != "link_open":
+                continue
+            href = str(child.attrGet("href") or "")
+            page_link = re.fullmatch(r"(?:\./)?([a-z-]+)\.md(#.*)?", href)
             if page_link:
-                token.attrSet("href", f"/ui/about/{page_link.group(1)}{page_link.group(2) or ''}")
+                child.attrSet("href", f"/ui/about/{page_link.group(1)}{page_link.group(2) or ''}")
             elif href.startswith("http"):
-                token.attrSet("rel", "noopener noreferrer")
-                token.attrSet("target", "_blank")
+                child.attrSet("rel", "noopener noreferrer")
+                child.attrSet("target", "_blank")
     return Markup(md.renderer.render(tokens, md.options, {})), headings
 
 

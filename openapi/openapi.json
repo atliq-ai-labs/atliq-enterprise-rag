@@ -1645,7 +1645,7 @@
     }
   },
   "info": {
-    "description": "\nAtliq Enterprise RAG ingests documents from uploads, mounted folders and crawlable sites, splits and embeds them, and\nserves hybrid (vector plus keyword) retrieval with metadata filters and citations. It can also draft a cited answer with a\nlanguage model.\n\n**Authentication.** Send `Authorization: Bearer <api key>`. Keys identify services, never end users; every key has a role\n(`viewer`, `editor`, `admin`) and a list of pipeline grants. `/health` is the only unauthenticated API path.\n\n**Collections and pipelines.** The API resource is the *collection*; the console calls the same object a *pipeline*.\n\n**Known limitations.** No structured or graph retrieval; no end-user authentication (access below the pipeline level is\nexpressed in document metadata and enforced by the filters of a trusted caller); filters are equality and any-of only; no\nreranking stage; no document versioning; light parsing by default (no OCR); two connectors (folder and crawl, plus\nuploads); customization runs in the client; single node.\n",
+    "description": "\nAtliq Enterprise RAG ingests documents from uploads, mounted folders and crawlable sites, splits and embeds them, and\nserves hybrid (vector plus keyword) retrieval with metadata filters and citations. It can also draft a cited answer with a\nlanguage model.\n\n**Authentication.** Send `Authorization: Bearer <api key>`. Keys identify services, never end users; every key has a role\n(`viewer`, `editor`, `admin`) and a list of pipeline grants. `/health` is the only unauthenticated API path; this\nreference (`/docs` and `/openapi.json`) is public documentation and carries no data.\n\n**Collections and pipelines.** The API resource is the *collection*; the console calls the same object a *pipeline*.\n\n**Known limitations.** No structured or graph retrieval; no end-user authentication (access below the pipeline level is\nexpressed in document metadata and enforced by the filters of a trusted caller); filters are equality and any-of only; no\nreranking stage; no document versioning; light parsing by default (no OCR); two connectors (folder and crawl, plus\nuploads); customization runs in the client; single node.\n",
     "title": "Atliq Enterprise RAG API",
     "version": "1.0.0"
   },
@@ -3883,7 +3883,6 @@
         ],
         "summary": "The query log",
         "tags": [
-          "jobs",
           "query"
         ]
       }

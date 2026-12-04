@@ -40,7 +40,10 @@
                 <label class="au-segmented__item"><input type="radio" name="mode" value="{{ m }}"{% if (values.get('mode') or retrieval.mode) == m %} checked{% endif %}>{{ label }}</label>
                 {% endfor %}
               </div>
-              <span class="au-field__help">Hybrid fuses vector and keyword results with reciprocal rank fusion (k = 60).</span>
+              {% set chosen = values.get('mode') or retrieval.mode %}
+              <span class="au-field__help" data-mode-help="hybrid"{% if chosen != 'hybrid' %} hidden{% endif %}>Hybrid fuses vector and keyword results with reciprocal rank fusion (k = 60).</span>
+              <span class="au-field__help" data-mode-help="vector"{% if chosen != 'vector' %} hidden{% endif %}>Vector ranks chunks by embedding similarity to the query. Exact words and identifiers weigh less than meaning.</span>
+              <span class="au-field__help" data-mode-help="keyword"{% if chosen != 'keyword' %} hidden{% endif %}>Keyword ranks chunks by full-text match on the words of the query. A paraphrase is not found.</span>
             </div>
             <div class="au-field">
               <label class="au-field__label" for="rs-topk">Default results (top_k)</label>

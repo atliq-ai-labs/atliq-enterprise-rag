@@ -36,6 +36,7 @@ ROLES = ("viewer", "editor", "admin")
 _RANK = {role: i for i, role in enumerate(ROLES)}
 ALL_PIPELINES = "*"
 _SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
+_ENTRY_FIELDS = frozenset({"name", "role", "pipelines", "key", "key_sha256"})
 
 
 @dataclass(frozen=True)
@@ -128,6 +129,16 @@ def parse_key_file(text: str, source: str = "key file") -> list[_Entry]:
             problems.append({"field": f"{where}.name", "message": f"the name '{name}' is used twice"})
             continue
         seen.add(name)
+        extra = sorted(str(k) for k in set(item) - _ENTRY_FIELDS)
+        if extra:
+            problems.append(
+                {
+                    "field": where,
+                    "message": f"'{name}': unknown field(s) {', '.join(extra)}; "
+                    f"allowed: {', '.join(sorted(_ENTRY_FIELDS))}",
+                }
+            )
+            continue
         role = item.get("role")
         if role not in ROLES:
             problems.append({"field": f"{where}.role", "message": f"role must be one of {', '.join(ROLES)}"})
@@ -161,6 +172,15 @@ def parse_key_file(text: str, source: str = "key file") -> list[_Entry]:
             and all(isinstance(p, str) and p for p in pipelines)
         ):
             digest = _digest(plain) if plain is not None else bytes.fromhex(str(hashed))
+            twin = next((e.key.name for e in entries if hmac.compare_digest(e.digest, digest)), None)
+            if twin is not None:
+                problems.append(
+                    {
+                        "field": where,
+                        "message": f"'{name}' has the same secret as '{twin}'; every key needs its own secret",
+                    }
+                )
+                continue
             entries.append(_Entry(ApiKey(name, str(role), tuple(pipelines)), digest, plain is not None))
     if problems:
         raise KeyFileError(f"The {source} is invalid", problems)
@@ -219,6 +239,17 @@ class KeyStore:
                         {
                             "field": "API_KEYS",
                             "message": f"the name '{entry.key.name}' is also in the key file",
+                        }
+                    ],
+                )
+            twin = next((e.key.name for e in entries if hmac.compare_digest(e.digest, entry.digest)), None)
+            if twin is not None:
+                raise KeyFileError(
+                    "API_KEYS clashes with the key file",
+                    [
+                        {
+                            "field": "API_KEYS",
+                            "message": f"'{entry.key.name}' has the same secret as '{twin}'",
                         }
                     ],
                 )

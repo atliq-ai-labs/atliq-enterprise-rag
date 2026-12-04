@@ -38,6 +38,7 @@ On Windows psycopg's async mode needs the selector event loop; `python -m atliq_
 | `PARSER` | `light` | `light` or `docling` (the `docling` extra) |
 | `MAX_UPLOAD_MB` | `25` | Upload limit |
 | `EXPORT_MAX_DOCUMENT_MB` | `100` | Size cap for exports that include documents |
+| `CRAWL_ALLOW_HOSTS` | empty | Hosts, addresses or CIDR ranges that crawl sources may reach although they are not public |
 | `INGEST_CONCURRENCY` | `1` | Concurrent ingestion tasks |
 | `LLM_MODE` | `stub` | `stub` (a deterministic answer from the first excerpt) or `live` |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | empty, empty, `default` | An OpenAI-compatible `/chat/completions` endpoint |
@@ -82,14 +83,20 @@ originals in `<DATA_DIR>/blobs/<doc_id>`: back up both. The embedding dimension,
 
 `POST /v1/collections/{c}/export` renders a project repository with the SDK's renderer: `spec/pipeline.yaml`, the code,
 tests, a Dockerfile, a compose file, a Makefile and CI. With `include_documents` the stored originals are written under
-`data/` (documents of a source in `data/<source>/`, uploads in `data/uploads/`) and every crawl source becomes a folder
-source over its files, so the project is self-contained. Ingesting that project and querying it returns the same ranked
+`data/` (documents of a source in `data/<source>/`, uploads in `data/uploads/`). A folder source is exported as a folder
+source over its files; a crawl source is always exported as a crawl source with its configuration (credentials are
+never part of it), and with documents its crawled files are added as a `<name>-snapshot` folder source so the project
+also runs offline. Ingesting that project and querying it returns the same ranked
 chunks as the hosted collection. Metadata supplied per upload that a path rule cannot express (for example lists) is not
 part of the export. API keys and the model endpoint's key are never exported.
 
 ## Security notes
 
 * Put the service behind TLS. The UI session cookie is `HttpOnly` and `SameSite=Lax`, and is marked `Secure` over HTTPS.
-* A crawl source fetches the URLs it is given from the service's network: restrict egress if untrusted editors may create
-  sources.
+* A crawl source fetches URLs for an editor, so the service refuses loopback, private, link-local and other non-public
+  addresses (cloud metadata endpoints included), names that resolve to them, URLs with embedded credentials, and
+  redirects to another origin while `same_origin` is on. List internal hosts that a crawl must reach, as host names,
+  addresses or CIDR ranges, in `CRAWL_ALLOW_HOSTS` (for example `sample-site`). Restrict network egress as well:
+  the check happens before each request, not at the socket.
+* A folder source skips files reached through links whose target lies outside the source's folder.
 * The Swagger UI at `/docs` loads its assets from a public CDN; the explorer itself uses only vendored files.

@@ -20,8 +20,8 @@ from atliq_rag import __version__
 from atliq_rag.api import collections, documents, jobs, query, sources, system
 from atliq_rag.api.middleware import RequestContextMiddleware
 from atliq_rag.config import Settings, SettingsError
-from atliq_rag.core.auth import KeyFileError, KeyStore
-from atliq_rag.core.errors import ApiError
+from atliq_rag.core.auth import KeyFileError, KeyStore, bearer_token
+from atliq_rag.core.errors import ApiError, InvalidApiKey
 from atliq_rag.core.ids import new_request_id
 from atliq_rag.db.session import Database, ensure_selector_event_loop
 from atliq_rag.ingest.blobs import BlobStore
@@ -44,7 +44,8 @@ serves hybrid (vector plus keyword) retrieval with metadata filters and citation
 language model.
 
 **Authentication.** Send `Authorization: Bearer <api key>`. Keys identify services, never end users; every key has a role
-(`viewer`, `editor`, `admin`) and a list of pipeline grants. `/health` is the only unauthenticated API path.
+(`viewer`, `editor`, `admin`) and a list of pipeline grants. `/health` is the only unauthenticated API path; this
+reference (`/docs` and `/openapi.json`) is public documentation and carries no data.
 
 **Collections and pipelines.** The API resource is the *collection*; the console calls the same object a *pipeline*.
 
@@ -102,6 +103,12 @@ def _install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> Response:
+        if request.url.path.startswith(("/v1/", "/mcp")):
+            # the body is parsed before the key dependency runs: a caller without a valid key still gets 401
+            state = getattr(request.app.state, "rag", None)
+            token = bearer_token(request.headers.get("authorization"))
+            if state is not None and state.keys.authenticate(token) is None:
+                return _error_response(request, InvalidApiKey())
         details = []
         for err in exc.errors():
             loc = [str(p) for p in err.get("loc", ()) if p not in ("body", "query", "path", "form")]
@@ -136,9 +143,17 @@ def _install_error_handlers(app: FastAPI) -> None:
         return _error_response(request, error)
 
     @app.exception_handler(Exception)
-    async def unexpected(request: Request, exc: Exception) -> JSONResponse:
+    async def unexpected(request: Request, exc: Exception) -> Response:
         log.exception("unhandled error", extra={"path": request.url.path})
-        return _error_response(request, ApiError("An unexpected error occurred"))
+        error = ApiError("An unexpected error occurred")
+        if request.url.path.startswith("/ui") and not request.url.path.startswith("/ui/static"):
+            from atliq_rag.ui.common import ui_error
+
+            request_id = getattr(request.state, "request_id", None) or new_request_id()
+            response = ui_error(request, error)
+            response.headers["X-Request-Id"] = request_id
+            return response
+        return _error_response(request, error)
 
 
 def create_app(settings: Settings | None = None, *, llm: Any = None, keys: KeyStore | None = None) -> FastAPI:
@@ -192,6 +207,7 @@ def create_app(settings: Settings | None = None, *, llm: Any = None, keys: KeySt
         version=__version__,
         description=DESCRIPTION,
         openapi_tags=TAGS,
+        redoc_url=None,
         lifespan=lifespan,
     )
     app.state.settings = settings

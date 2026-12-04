@@ -149,6 +149,7 @@ def settings(tmp_path: Path, clean_database: str, key_file: Path) -> Settings:
             "DATABASE_URL": clean_database,
             "API_KEYS_FILE": str(key_file),
             "EMBEDDING_MODEL": "hash",
+            "CRAWL_ALLOW_HOSTS": "127.0.0.1",
             "DATA_DIR": str(data),
             "DOCS_DIR": str(ROOT / "docs"),
             "UI_USER": "admin",

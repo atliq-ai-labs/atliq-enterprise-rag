@@ -2,6 +2,28 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Security
+
+- Crawl sources refuse loopback, private, link-local and other non-public addresses, internal host names, credentials in
+  the URL and redirects to another origin; `CRAWL_ALLOW_HOSTS` lists the internal hosts an operator allows. The check
+  runs at creation and again before each request of a sync.
+- Folder sources skip files that links or junctions lead out of the source's folder.
+- Two API keys cannot share a secret, and unknown fields in a key entry are rejected, at start-up and on reload.
+- A model endpoint's error text is logged, not returned to the caller.
+
+### Fixed
+
+- Malformed JSON without a valid key answers 401 before 422. NUL characters in request text answer 422.
+- Parallel uploads with the same `external_id` replace the document one after the other instead of failing.
+- Reserved metadata keys (`doc_id`, `title`, `source`, `content_type`) are rejected on upload and in source rules.
+- Crawl sources are exported as crawl sources (with `include_documents` the crawled files are added as a snapshot
+  folder source) and never with credentials. `/redoc` is gone; `GET /v1/queries` has one tag.
+- Explorer: folder sources can be created, the pipeline page follows ingestion without a reload, drawers trap focus and
+  return it, the source dialog scrolls, documentation links work, long text wraps, the Retrieve help follows the chosen
+  mode, server errors use the error page, and the Sync button updates the address.
+
 ## 1.0.0 - 2025-11-18
 
 The first stable release.

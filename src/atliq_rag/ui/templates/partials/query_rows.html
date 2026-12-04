@@ -1,6 +1,6 @@
 {% for r in rows %}
 <tr>
-  <td class="rag-muted rag-mono" style="white-space:nowrap" title="{{ r.ts | stamp }}">{{ r.ts | clock }}<br><span class="au-fs-xs">{{ r.ts.strftime('%b %d') }}</span></td>
+  <td class="rag-muted rag-mono" style="white-space:nowrap" title="{{ r.ts | stamp }}">{{ r.ts | clock }} UTC<br><span class="au-fs-xs">{{ r.ts.strftime('%b %d') }}</span></td>
   <td>{{ names.get(r.collection_id, '(deleted)') if r.collection_id else '' }}</td>
   <td><span class="au-badge au-badge--sm {{ 'au-badge--failed' if r.error else 'au-badge--neutral' }}">{{ r.kind }}</span></td>
   <td><div class="rag-query-text" title="{{ r.query }}">{{ r.query }}</div>{% if r.error %}<div class="rag-error-text">{{ r.error[:120] }}</div>{% endif %}<span class="rag-muted rag-mono au-fs-xs">{{ r.mode }}{% if r.top_k %} · top {{ r.top_k }}{% endif %}</span></td>

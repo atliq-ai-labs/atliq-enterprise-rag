@@ -15,6 +15,7 @@ from typing import Any
 from atliq.rag.engine.sql import filter_sql
 
 from atliq_rag.core.errors import ValidationFailed
+from atliq_rag.core.text import reject_nul
 
 __all__ = ["MAX_FILTER_VALUES", "OPERATORS", "filter_where", "validate_filters"]
 
@@ -29,6 +30,7 @@ def validate_filters(filters: Any, field: str = "filters") -> dict[str, Any]:
         return {}
     if not isinstance(filters, Mapping):
         raise ValidationFailed.field(field, "filters must be an object of metadata keys to conditions")
+    reject_nul(dict(filters), field)
     problems: list[dict[str, str]] = []
     for key, condition in filters.items():
         where = f"{field}.{key}"

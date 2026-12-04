@@ -61,7 +61,9 @@ async def create_source(collection: str, body: SourceCreate, state: State, key: 
         raise ValidationFailed.field(
             "name", "The name holds letters, digits, '_' and '-' (at most 40 characters)"
         )
-    config = validate_source_config(body.type, body.config, state.settings.data_dir)
+    config = validate_source_config(
+        body.type, body.config, state.settings.data_dir, state.settings.crawl_allow_hosts
+    )
     rules = validate_rules(body.metadata_rules)
     defaults = validate_defaults(body.metadata_defaults)
     try:

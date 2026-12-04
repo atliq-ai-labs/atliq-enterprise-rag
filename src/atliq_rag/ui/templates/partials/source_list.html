@@ -90,7 +90,7 @@
             </div>
             <div class="rag-rule-test au-mt-4">
               <div class="rag-filter-add" style="grid-template-columns:minmax(0,1fr) auto">
-                <input class="au-input au-input--sm au-input--mono" name="path" aria-label="A sample path to test the rules on" placeholder="Test a path, e.g. policies/hr/leave.pdf" autocomplete="off">
+                <input class="au-input au-input--sm au-input--mono" name="sample" aria-label="A sample path to test the rules on" placeholder="Test a path, e.g. policies/hr/leave.pdf" autocomplete="off">
                 <button type="button" class="au-btn au-btn--secondary au-btn--sm" data-rule-test hx-post="/ui/pipelines/{{ row.id }}/sources/test-rule" hx-include="closest .rag-rule-test" hx-target="#rule-result" hx-swap="innerHTML" hx-boost="false">Test the rules</button>
               </div>
               <div id="rule-result" class="rag-rule-result au-mt-2" aria-live="polite"><span class="rag-muted">The metadata the rules would set appears here.</span></div>

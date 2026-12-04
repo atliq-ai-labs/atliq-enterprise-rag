@@ -173,3 +173,14 @@ dialog.au-modal .au-modal__dialog { max-inline-size: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Dialog layout: a form between the panel and its parts keeps the body scrolling and the footer in view ---------- */
+.au-modal__dialog > form { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; }
+
+/* ---------- Long unbroken text wraps instead of widening the page ---------- */
+.au-page-header__main { min-inline-size: 0; }
+.au-page-header__desc, .au-page-header__title, .rag-toolbar p, .rag-mono, .au-empty__desc { overflow-wrap: anywhere; }
+.rag-toolbar p { min-inline-size: 0; }
+
+/* ---------- Login ---------- */
+.rag-login__footer { gap: 12px; padding-block-start: 16px; }

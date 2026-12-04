@@ -22,6 +22,8 @@ services:
     image: atliq/enterprise-rag:local
     mem_limit: 768m
     env_file: .env
+    environment:
+      CRAWL_ALLOW_HOSTS: sample-site
     depends_on:
       postgres: { condition: service_healthy }
     ports: ["8701:8701"]

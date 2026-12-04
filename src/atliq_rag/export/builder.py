@@ -23,6 +23,7 @@ from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow, DocumentRow, SourceRow
 from atliq_rag.ingest.embedder import embedder_spec
 from atliq_rag.ingest.parsers import DOCX, HTML, MARKDOWN, PDF, PLAIN, XLSX
+from atliq_rag.ingest.sources import redact_config
 from atliq_rag.state import AppState
 
 __all__ = ["ExportArchive", "build_export", "build_spec", "preview_export"]
@@ -91,17 +92,29 @@ def build_spec(
         entry: dict[str, Any] = {"name": source.name, "metadata_defaults": dict(source.metadata_defaults)}
         if source.delete_missing:
             entry["delete_missing"] = True
-        if source.type == "crawl" and not include_documents:
-            entry["type"], entry["config"] = "crawl", dict(source.config)
+        if source.type == "crawl":
+            # a crawl source is exported as a crawl with its config (never with credentials)
+            entry["type"], entry["config"] = "crawl", redact_config("crawl", source.config)
+            spec_sources.append(entry)
+            if include_documents:
+                # the crawled files travel with the project as a folder snapshot next to the live source
+                spec_sources.append(
+                    {
+                        "type": "folder",
+                        "name": f"{source.name}-snapshot",
+                        "config": {"path": f"./data/{source.name}", "include": ["*"], "exclude": []},
+                        "metadata_defaults": dict(source.metadata_defaults),
+                    }
+                )
         else:
-            # crawled and folder documents are exported to data/<source>/; the project reads them from there
+            # folder documents are exported to data/<source>/; the project reads them from there
             entry["type"] = "folder"
             entry["config"] = {
                 "path": f"./data/{source.name}",
-                "include": list(source.config.get("include") or ["*"]) if source.type == "folder" else ["*"],
-                "exclude": list(source.config.get("exclude") or []) if source.type == "folder" else [],
+                "include": list(source.config.get("include") or ["*"]),
+                "exclude": list(source.config.get("exclude") or []),
             }
-        spec_sources.append(entry)
+            spec_sources.append(entry)
         rules.extend(dict(r) for r in source.metadata_rules)
     if include_documents and has_uploads:
         spec_sources.append(

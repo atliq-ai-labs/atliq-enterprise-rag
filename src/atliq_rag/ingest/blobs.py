@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import os
+import time
+import uuid
 from pathlib import Path
 
 __all__ = ["BlobStore"]
@@ -21,9 +23,19 @@ class BlobStore:
     def _write(self, document_id: str, data: bytes) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
         target = self._path(document_id)
-        temporary = target.with_suffix(".part")
-        temporary.write_bytes(data)
-        os.replace(temporary, target)
+        temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex}.part")
+        try:
+            temporary.write_bytes(data)
+            for attempt in range(40):
+                try:
+                    os.replace(temporary, target)
+                    break
+                except PermissionError:  # Windows: the worker has the previous version open
+                    if attempt == 39:
+                        raise
+                    time.sleep(0.05)
+        finally:
+            temporary.unlink(missing_ok=True)
 
     async def write(self, document_id: str, data: bytes) -> None:
         await asyncio.to_thread(self._write, document_id, data)

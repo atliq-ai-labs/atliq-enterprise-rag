@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "macros.html" import page_header %}
 {% block content %}
-<div class="au-container au-page">
+<div class="au-container au-page" data-live-url="/ui/pipelines/{{ row.id }}/summary" data-live-sig="{{ documents }}|{{ doc_status.get('processing', 0) }}|{{ doc_status.get('failed', 0) }}|{{ chunks }}|{{ sources | length }}|{{ jobs_total }}|{{ jobs_active }}">
   <nav class="au-breadcrumb" aria-label="Breadcrumb" style="padding-top:24px"><ol><li><a href="/ui/pipelines">Pipelines</a></li><li><a href="/ui/pipelines/{{ row.id }}" aria-current="page">{{ row.name }}</a></li></ol></nav>
 
   <div class="au-page-header" style="padding-top:24px">
@@ -18,8 +18,8 @@
   </div>
 
   <div class="au-stat-grid au-stat-grid--sm rag-stats">
-    <div class="au-stat"><span class="au-stat__label">Documents</span><span class="au-stat__value">{{ documents | number }}</span><span class="au-stat__note">{{ doc_status.get('failed', 0) }} failed · {{ doc_status.get('processing', 0) }} processing</span></div>
-    <div class="au-stat"><span class="au-stat__label">Chunks</span><span class="au-stat__value">{{ chunks | number }}</span><span class="au-stat__note">{{ row.chunk_max_tokens }} max tokens</span></div>
+    <div class="au-stat"><span class="au-stat__label">Documents</span><span class="au-stat__value" data-live="documents">{{ documents | number }}</span><span class="au-stat__note" data-live="doc-note">{{ doc_status.get('failed', 0) }} failed · {{ doc_status.get('processing', 0) }} processing</span></div>
+    <div class="au-stat"><span class="au-stat__label">Chunks</span><span class="au-stat__value" data-live="chunks">{{ chunks | number }}</span><span class="au-stat__note">{{ row.chunk_max_tokens }} max tokens</span></div>
     <div class="au-stat"><span class="au-stat__label">Embedding</span><span class="au-stat__value au-stat__value--mono">{{ row.embedding_model }}</span><span class="au-stat__note">{{ row.embedding_dim }} dimensions</span></div>
     <div class="au-stat"><span class="au-stat__label">Identifier</span><span class="au-stat__value au-stat__value--mono" style="font-size:14px;overflow-wrap:anywhere">{{ row.id }}</span><span class="au-stat__note">used in the API paths</span></div>
   </div>
@@ -29,10 +29,10 @@
     <div class="rag-strip">
       <ol class="au-stepper" aria-label="Pipeline stages">
         {% for s in stages %}
-        <li class="au-step {{ 'is-done' if s.key != 'sources' or sources else 'is-pending' }}">
+        <li class="au-step {{ 'is-done' if s.key != 'sources' or sources else 'is-pending' }}"{% if s.key == 'sources' %} data-live-step="sources"{% endif %}>
           <button type="button" class="au-step__btn" data-stage="{{ s.key }}" aria-pressed="false" hx-get="/ui/pipelines/{{ row.id }}/stage/{{ s.key }}" hx-target="#stage-drawer" hx-swap="innerHTML" hx-boost="false">
             <span class="au-step__marker"></span><span class="au-step__num">{{ '%02d' | format(loop.index) }}</span><span class="au-step__label">{{ s.label }}</span>
-            <span class="au-step__meta">{% if s.key == 'sources' %}{{ sources | length }} defined{% elif s.key == 'chunk' %}{{ row.chunk_max_tokens }} / {{ row.chunk_overlap_tokens }}{% elif s.key == 'embed' %}{{ row.embedding_dim }}-d{% elif s.key == 'index' %}{{ chunks | number }} rows{% elif s.key == 'retrieve' %}{{ row.settings.get('retrieval', {}).get('mode', 'hybrid') }}{% elif s.key == 'answer' %}cited{% elif s.key == 'parse' %}{{ settings.parser }}{% else %}rules{% endif %}</span>
+            <span class="au-step__meta"{% if s.key == 'sources' %} data-live="stage-sources"{% elif s.key == 'index' %} data-live="stage-index"{% endif %}>{% if s.key == 'sources' %}{{ sources | length }} defined{% elif s.key == 'chunk' %}{{ row.chunk_max_tokens }} / {{ row.chunk_overlap_tokens }}{% elif s.key == 'embed' %}{{ row.embedding_dim }}-d{% elif s.key == 'index' %}{{ chunks | number }} rows{% elif s.key == 'retrieve' %}{{ row.settings.get('retrieval', {}).get('mode', 'hybrid') }}{% elif s.key == 'answer' %}cited{% elif s.key == 'parse' %}{{ settings.parser }}{% else %}rules{% endif %}</span>
           </button>
         </li>
         {% endfor %}
@@ -43,9 +43,9 @@
   <section class="rag-tabs" aria-labelledby="content-title">
     <div class="au-section__head"><span class="au-section__num">02</span><h2 class="au-section__title" id="content-title">Content</h2></div>
     <div class="au-tabs" role="tablist" aria-label="Pipeline content">
-      <button class="au-tab" role="tab" id="tab-documents" data-tab="documents" aria-selected="{{ 'true' if tab == 'documents' else 'false' }}" aria-controls="tabpanel" tabindex="{{ '0' if tab == 'documents' else '-1' }}" hx-get="/ui/pipelines/{{ row.id }}/tab/documents" hx-target="#tabpanel" hx-swap="innerHTML" hx-push-url="/ui/pipelines/{{ row.id }}?tab=documents" hx-boost="false">Documents<span class="au-tab__count">{{ documents }}</span></button>
-      <button class="au-tab" role="tab" id="tab-sources" data-tab="sources" aria-selected="{{ 'true' if tab == 'sources' else 'false' }}" aria-controls="tabpanel" tabindex="{{ '0' if tab == 'sources' else '-1' }}" hx-get="/ui/pipelines/{{ row.id }}/tab/sources" hx-target="#tabpanel" hx-swap="innerHTML" hx-push-url="/ui/pipelines/{{ row.id }}?tab=sources" hx-boost="false">Sources<span class="au-tab__count">{{ sources | length }}</span></button>
-      <button class="au-tab" role="tab" id="tab-jobs" data-tab="jobs" aria-selected="{{ 'true' if tab == 'jobs' else 'false' }}" aria-controls="tabpanel" tabindex="{{ '0' if tab == 'jobs' else '-1' }}" hx-get="/ui/pipelines/{{ row.id }}/tab/jobs" hx-target="#tabpanel" hx-swap="innerHTML" hx-push-url="/ui/pipelines/{{ row.id }}?tab=jobs" hx-boost="false">Jobs{% if jobs_active %}<span class="au-tab__count">{{ jobs_active }} active</span>{% elif jobs_total %}<span class="au-tab__count">{{ jobs_total }}</span>{% endif %}</button>
+      <button class="au-tab" role="tab" id="tab-documents" data-tab="documents" aria-selected="{{ 'true' if tab == 'documents' else 'false' }}" aria-controls="tabpanel" tabindex="{{ '0' if tab == 'documents' else '-1' }}" hx-get="/ui/pipelines/{{ row.id }}/tab/documents" hx-target="#tabpanel" hx-swap="innerHTML" hx-push-url="/ui/pipelines/{{ row.id }}?tab=documents" hx-boost="false">Documents<span class="au-tab__count" data-live="tab-documents">{{ documents }}</span></button>
+      <button class="au-tab" role="tab" id="tab-sources" data-tab="sources" aria-selected="{{ 'true' if tab == 'sources' else 'false' }}" aria-controls="tabpanel" tabindex="{{ '0' if tab == 'sources' else '-1' }}" hx-get="/ui/pipelines/{{ row.id }}/tab/sources" hx-target="#tabpanel" hx-swap="innerHTML" hx-push-url="/ui/pipelines/{{ row.id }}?tab=sources" hx-boost="false">Sources<span class="au-tab__count" data-live="tab-sources">{{ sources | length }}</span></button>
+      <button class="au-tab" role="tab" id="tab-jobs" data-tab="jobs" aria-selected="{{ 'true' if tab == 'jobs' else 'false' }}" aria-controls="tabpanel" tabindex="{{ '0' if tab == 'jobs' else '-1' }}" hx-get="/ui/pipelines/{{ row.id }}/tab/jobs" hx-target="#tabpanel" hx-swap="innerHTML" hx-push-url="/ui/pipelines/{{ row.id }}?tab=jobs" hx-boost="false">Jobs<span class="au-tab__count" data-live="tab-jobs"{% if not jobs_active and not jobs_total %} hidden{% endif %}>{% if jobs_active %}{{ jobs_active }} active{% else %}{{ jobs_total }}{% endif %}</span></button>
     </div>
     <div class="au-tabpanel rag-tabpanel" id="tabpanel" role="tabpanel" tabindex="0" data-skeleton="rows">{{ tab_html | safe }}</div>
   </section>

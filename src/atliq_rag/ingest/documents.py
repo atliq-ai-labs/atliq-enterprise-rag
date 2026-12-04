@@ -9,12 +9,14 @@ from dataclasses import dataclass
 from typing import Any
 
 from atliq.rag.engine import InvalidMetadata, normalize_metadata
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from atliq_rag.config import Settings
 from atliq_rag.core.auth import ApiKey
 from atliq_rag.core.errors import Conflict, NotFound, PayloadTooLarge, UnsupportedMediaType, ValidationFailed
 from atliq_rag.core.ids import new_id
+from atliq_rag.core.text import reject_nul, reject_system_keys
 from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow, DocumentRow, IngestJobRow
 from atliq_rag.db.session import Database
@@ -45,6 +47,8 @@ def parse_metadata_field(raw: str | None) -> dict[str, Any] | None:
         raise ValidationFailed.field("metadata", f"metadata must be a JSON object string: {exc.msg}") from exc
     if not isinstance(value, dict):
         raise ValidationFailed.field("metadata", "metadata must be a JSON object")
+    reject_nul(value, "metadata")
+    reject_system_keys(value, "metadata")
     return normalize(value)
 
 
@@ -76,6 +80,9 @@ class DocumentService:
         external_id: str | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> UploadOutcome:
+        reject_nul(filename, "file")
+        reject_nul(title, "title")
+        reject_nul(external_id, "external_id")
         if len(data) > self._settings.max_upload_bytes:
             raise PayloadTooLarge(
                 f"The file is larger than the upload limit of {self._settings.max_upload_mb} MB"
@@ -120,6 +127,12 @@ class DocumentService:
         metadata: dict[str, Any] | None,
     ) -> UploadOutcome:
         async with self._db.session() as session:
+            if external_id is not None:
+                # uploads that share an external_id take turns, so each one replaces the previous version cleanly
+                await session.execute(
+                    text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+                    {"k": f"{collection.id}:{external_id}"},
+                )
             same = await repo.document_by_hash(session, collection.id, digest)
             if same is not None and same.status != "failed":
                 return UploadOutcome(same, None, True)
@@ -157,7 +170,7 @@ class DocumentService:
                         size=len(data),
                         metadata=metadata or {},
                     )
-                except IntegrityError:
+                except Exception:
                     await self._blobs.delete(document_id)
                     raise
             job = await repo.create_job(

@@ -379,8 +379,9 @@ async def create_source(
 
 @router.post("/sources/test-rule", response_class=HTMLResponse)
 async def test_rule(
-    request: Request, ref: str, path: Annotated[str, Form()] = "", rules: Annotated[str, Form()] = "[]"
+    request: Request, ref: str, sample: Annotated[str, Form()] = "", rules: Annotated[str, Form()] = "[]"
 ) -> Response:
+    path = sample
     try:
         parsed = validate_rules(json.loads(rules or "[]"))
         found = apply_rules(parsed, path.strip()) if parsed else {}
@@ -409,7 +410,7 @@ async def sync_source(request: Request, state: State, ref: str, source: str) -> 
     return fragment(
         request,
         "partials/tab_jobs.html",
-        headers=toast_header("Sync queued."),
+        headers={**toast_header("Sync queued."), "HX-Push-Url": f"/ui/pipelines/{row.id}?tab=jobs"},
         **{**context, **await jobs_context(state, row)},
     )
 
@@ -427,6 +428,37 @@ async def delete_source(request: Request, state: State, ref: str, source: str) -
 
 
 # ---------------------------------------------------------------------------------------------- jobs
+
+
+@router.get("/summary")
+async def summary(state: State, ref: str, docs: str = "") -> Response:
+    """The counts the page header, stage rail and tab badges show, and the status of the documents named in
+    ``docs`` (comma separated ids, at most 50): the page polls this to stay current."""
+    row = await load_pipeline(state, ref)
+    ids = [d for d in docs.split(",") if d][:50]
+    async with state.db.session() as session:
+        statuses = await repo.status_counts(session, row.id)
+        counts = await repo.collection_counts(session, [row.id])
+        jobs = await repo.job_counts(session, row.id)
+        sources = await repo.list_sources(session, row.id, 100)
+        found = []
+        for document_id in ids:
+            document = await repo.get_document(session, row.id, document_id)
+            if document is not None:
+                found.append(document)
+    return JSONResponse(
+        {
+            "documents": counts[row.id][0],
+            "chunks": counts[row.id][1],
+            "failed": statuses.get("failed", 0),
+            "processing": statuses.get("processing", 0),
+            "sources": len(sources),
+            "jobs_total": sum(jobs.values()),
+            "jobs_active": jobs.get("queued", 0) + jobs.get("running", 0),
+            "document_status": {d.id: {"status": d.status, "error": d.error} for d in found},
+        },
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get("/jobs", response_class=HTMLResponse)

@@ -20,6 +20,7 @@ from atliq.rag.protocols import Hit, PipelineContext
 from atliq_rag.core.auth import ApiKey
 from atliq_rag.core.collection_settings import merge_settings
 from atliq_rag.core.errors import LlmUnavailable, ServiceUnavailable, ValidationFailed
+from atliq_rag.core.text import reject_nul
 from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow
 from atliq_rag.db.session import Database
@@ -52,6 +53,7 @@ def hit_to_dict(hit: Hit, *, include_text: bool = True, ranks: bool = True) -> d
 
 
 def _check_request(query: str, mode: str, top_k: int, field: str = "query") -> None:
+    reject_nul(query, field)
     problems: list[dict[str, str]] = []
     if not query.strip():
         problems.append({"field": field, "message": f"{field} must not be empty"})
@@ -212,9 +214,13 @@ class RetrievalService:
                 top_k=top_k,
                 result_count=None,
                 started=started,
-                error=f"LLM_UNAVAILABLE: {exc}"[:500],
+                error=f"LLM_UNAVAILABLE: {type(exc).__name__}",
             )
-            raise LlmUnavailable(f"The language model endpoint failed: {exc}") from exc
+            # the upstream's own message may carry its internals, so it goes to the log, not to the caller
+            log.warning("language model call failed: %s", exc, extra={"error_type": type(exc).__name__})
+            raise LlmUnavailable(
+                "The language model endpoint failed; try again or contact the operator"
+            ) from exc
         except (ConnectorError, ConfigurationError) as exc:
             await self._log(
                 key,

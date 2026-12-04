@@ -269,16 +269,28 @@ def test_the_spec_mirrors_the_collection() -> None:
     ]
 
 
-def test_crawl_sources_are_exported_live_or_as_files() -> None:
+def test_crawl_sources_are_always_exported_as_crawl_sources() -> None:
     crawl = source("site", "crawl")
     live = build_spec(row(), [crawl], parser="light", include_documents=False, has_uploads=False)["spec"][
         "sources"
-    ][0]  # type: ignore[arg-type]
-    assert live["type"] == "crawl" and live["config"]["base_url"] == "http://s/"
-    files = build_spec(row(), [crawl], parser="light", include_documents=True, has_uploads=False)["spec"][
+    ]  # type: ignore[arg-type]
+    assert [s["type"] for s in live] == ["crawl"] and live[0]["config"]["base_url"] == "http://s/"
+    both = build_spec(row(), [crawl], parser="light", include_documents=True, has_uploads=False)["spec"][
         "sources"
-    ][0]  # type: ignore[arg-type]
-    assert files["type"] == "folder" and files["config"]["path"] == "./data/site"
+    ]  # type: ignore[arg-type]
+    assert [(s["name"], s["type"]) for s in both] == [("site", "crawl"), ("site-snapshot", "folder")]
+    assert both[0]["config"]["base_url"] == "http://s/" and both[1]["config"]["path"] == "./data/site"
+
+
+def test_credentials_in_a_crawl_url_are_not_exported() -> None:
+    crawl = source("site", "crawl")
+    crawl.config = {**crawl.config, "base_url": "http://user:pass@s:8080/docs/"}
+    for include in (False, True):
+        spec = build_spec(row(), [crawl], parser="light", include_documents=include, has_uploads=False)
+        assert (
+            "pass" not in str(spec)
+            and spec["spec"]["sources"][0]["config"]["base_url"] == "http://s:8080/docs/"
+        )  # type: ignore[index]
 
 
 def test_document_paths_are_unique_and_safe() -> None:

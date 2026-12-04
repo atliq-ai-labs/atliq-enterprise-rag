@@ -15,7 +15,7 @@ from atliq_rag.db.models import CollectionRow
 
 __all__ = ["router"]
 
-router = APIRouter(tags=["jobs"])
+router = APIRouter()
 
 _COMMON: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "Missing or unknown API key (`INVALID_API_KEY`)."},
@@ -28,6 +28,7 @@ _COMMON: dict[int | str, dict[str, Any]] = {
 
 @router.get(
     "/v1/jobs/{job}",
+    tags=["jobs"],
     summary="Get a job",
     response_model=JobOut,
     responses={
@@ -49,7 +50,7 @@ async def get_job(job: str, state: State, key: Editor) -> JobOut:
     return JobOut.of(row)
 
 
-@router.get("/v1/jobs", summary="List jobs", response_model=Page[JobOut], responses=_COMMON)
+@router.get("/v1/jobs", tags=["jobs"], summary="List jobs", response_model=Page[JobOut], responses=_COMMON)
 async def list_jobs(
     state: State,
     key: Editor,

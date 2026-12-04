@@ -434,19 +434,19 @@ async def test_sources_rules_test_sync_and_progress(ui: Ui) -> None:
     tested = await ui.post(
         f"{base}/sources/test-rule",
         data={
-            "path": "hr/warranty.md",
+            "sample": "hr/warranty.md",
             "rules": json.dumps([{"path_regex": "^/([^/]+)/", "set": {"department": "$1"}}]),
         },
     )
     assert "department = hr" in tested.text
     nothing = await ui.post(
         f"{base}/sources/test-rule",
-        data={"path": "x/y.md", "rules": json.dumps([{"path_regex": "^/zzz/", "set": {"a": "b"}}])},
+        data={"sample": "x/y.md", "rules": json.dumps([{"path_regex": "^/zzz/", "set": {"a": "b"}}])},
     )
     assert "No rule matches" in nothing.text
     broken = await ui.post(
         f"{base}/sources/test-rule",
-        data={"path": "x", "rules": json.dumps([{"path_regex": "(", "set": {"a": "b"}}])},
+        data={"sample": "x", "rules": json.dumps([{"path_regex": "(", "set": {"a": "b"}}])},
     )
     assert "regular expression" in broken.text
     form = {
@@ -819,3 +819,109 @@ async def test_palette_data_lists_pages_pipelines_and_docs(ui: Ui) -> None:
     )
     assert any(d["title"] == "Known limitations" for d in data["docs"])
     assert (await ui.http.get("/ui/palette.json", headers={})).status_code == 200
+
+
+# ------------------------------------------------------------------------------------------- regressions
+
+
+async def test_the_source_form_has_one_field_called_path_and_a_separate_sample(ui: Ui) -> None:
+    created = await make(ui)
+    page = (await ui.get(f"/ui/pipelines/{created['id']}?tab=sources")).text
+    assert len(re.findall(r'name="path"', page)) == 1 and 'name="sample"' in page
+    base = f"/ui/pipelines/{created['id']}"
+    data_dir = ui.api.state.settings.data_dir
+    # the folder is read from the Folder field when the sample path is empty (the browser sends only `path`)
+    made = await ui.post(f"{base}/sources", data={"type": "folder", "name": "docs", "path": data_dir})
+    assert made.status_code == 200 and "Source docs created" in toast_of(made)["message"]
+
+
+async def test_documentation_links_point_at_pages(ui: Ui) -> None:
+    for page in ("overview", "api", "mcp", "known-limitations", "concepts"):
+        html = (await ui.get(f"/ui/about/{page}")).text
+        assert '.md"' not in html and '.md"' not in html, page
+    overview = (await ui.get("/ui/about/overview")).text
+    for target in ("concepts", "api", "mcp", "access-control", "operations", "known-limitations"):
+        assert f'href="/ui/about/{target}"' in overview
+        assert (await ui.get(f"/ui/about/{target}")).status_code == 200
+
+
+async def test_sync_and_ingest_move_the_address_to_the_jobs_tab(ui: Ui) -> None:
+    created = await make(ui)
+    base = f"/ui/pipelines/{created['id']}"
+    data_dir = ui.api.state.settings.data_dir
+    await ui.post(f"{base}/sources", data={"type": "folder", "name": "docs", "path": data_dir})
+    source = (await ui.api.get(f"/v1/collections/{created['id']}/sources")).json()["data"][0]
+    synced = await ui.post(f"{base}/sources/{source['id']}/sync")
+    assert synced.headers["hx-push-url"] == f"{base}?tab=jobs"
+    ingested = await ui.post(f"{base}/ingest")
+    assert ingested.headers["hx-push-url"] == f"{base}?tab=jobs"
+
+
+async def test_the_summary_follows_uploads_and_their_documents(ui: Ui) -> None:
+    created = await make(ui)
+    base = f"/ui/pipelines/{created['id']}"
+    empty = (await ui.get(f"{base}/summary")).json()
+    assert empty["documents"] == 0 and empty["chunks"] == 0 and empty["document_status"] == {}
+    upload = await ui.post(
+        f"{base}/documents", files={"file": ("w.md", b"# W\n\nwarranty text about claims")}
+    )
+    document_id = upload.json()["document_id"]
+    await ui.api.state.worker.drain()
+    done = (await ui.get(f"{base}/summary", params={"docs": document_id})).json()
+    assert done["documents"] == 1 and done["chunks"] >= 1 and done["processing"] == 0
+    assert done["document_status"][document_id]["status"] == "ready" and done["jobs_total"] == 1
+    page = (await ui.get(base)).text
+    assert 'data-live-url="' + base + '/summary"' in page and 'data-live="documents"' in page
+
+
+async def test_the_retrieve_help_describes_the_saved_mode(ui: Ui) -> None:
+    created = await make(ui)
+    await ui.api.patch(
+        f"/v1/collections/{created['id']}", json={"settings": {"retrieval": {"mode": "vector"}}}
+    )
+    html = (await ui.hx_get(f"/ui/pipelines/{created['id']}/stage/retrieve")).text
+    shown = re.findall(r'data-mode-help="(\w+)"( hidden)?', html)
+    assert [(mode, hidden == "") for mode, hidden in shown] == [
+        ("hybrid", False),
+        ("vector", True),
+        ("keyword", False),
+    ]
+
+
+async def test_a_server_error_on_a_page_is_the_branded_error_page(
+    ui: Ui, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    created = await make(ui)
+    from atliq_rag.ui import routes
+
+    async def broken(*args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("the database is gone")
+
+    monkeypatch.setattr(routes, "detail_context", broken)
+    transport = httpx.ASGITransport(app=ui.api.app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://test", cookies=ui.http.cookies
+    ) as browser:
+        response = await browser.get(f"/ui/pipelines/{created['id']}")
+    assert response.status_code == 500 and response.headers["content-type"].startswith("text/html")
+    assert "unexpected error" in response.text.lower() and "req_" in response.headers["x-request-id"]
+    assert not response.text.lstrip().startswith("{")
+
+
+async def test_queries_are_labelled_utc(ui: Ui) -> None:
+    created = await make(ui)
+    await ui.api.ingest(created["id"], "warranty.md")
+    await ui.api.query(created["id"], "warranty")
+    html = (await ui.get("/ui/queries")).text
+    assert "Time (UTC)" in html and " UTC<br>" in html
+
+
+async def test_operator_detail_stays_out_of_the_login_and_keys_pages(api: Api, ui: Ui) -> None:
+    anonymous = Ui(api)
+    try:
+        login = (await anonymous.get("/ui/login")).text
+    finally:
+        await anonymous.http.aclose()
+    assert "UI_USER" not in login and "UI_PASSWORD" not in login
+    keys = (await ui.get("/ui/keys")).text
+    assert api.state.settings.api_keys_file not in keys and "keys.yaml" not in keys

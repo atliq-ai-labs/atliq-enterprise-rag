@@ -72,6 +72,7 @@ Set these in `.env` (see [`.env.example`](.env.example)); the full table is in [
 |---|---|---|
 | `DATABASE_URL` | none | SQLAlchemy URL of PostgreSQL with pgvector |
 | `API_KEYS_FILE` | `/app/config/keys.yaml` | Key definitions: roles and pipeline grants |
+| `CRAWL_ALLOW_HOSTS` | empty | Internal hosts, addresses or CIDR ranges that crawl sources may reach (public hosts need no entry) |
 | `UI_USER`, `UI_PASSWORD` | `admin`, `admin` | The explorer account |
 | `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | A 384-dimensional fastembed model; `hash` is an offline stand-in for tests and local development |
 | `PARSER` | `light` | `light` or `docling` |

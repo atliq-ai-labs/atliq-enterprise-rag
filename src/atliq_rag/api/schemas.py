@@ -5,9 +5,11 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from atliq_rag.core.text import contains_nul
 from atliq_rag.db.models import ChunkRow, CollectionRow, DocumentRow, IngestJobRow, QueryLogRow, SourceRow
+from atliq_rag.ingest.sources import redact_config
 
 __all__ = [
     "AnswerRequest",
@@ -46,6 +48,17 @@ def iso(value: datetime | None) -> str | None:
 
 def iso_required(value: datetime) -> str:
     return iso(value) or ""
+
+
+class _In(BaseModel):
+    """A request body. Strings may not hold NUL (U+0000): the database cannot store it, so it is a 422."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_nul(cls, data: Any) -> Any:
+        if contains_nul(data):
+            raise ValueError("the NUL character (U+0000) is not allowed")
+        return data
 
 
 class _Out(BaseModel):
@@ -98,7 +111,7 @@ class KeysReloaded(_Out):
 # ---------------------------------------------------------------------------------------------- collections
 
 
-class CollectionCreate(BaseModel):
+class CollectionCreate(_In):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(
@@ -119,7 +132,7 @@ class CollectionCreate(BaseModel):
     )
 
 
-class CollectionPatch(BaseModel):
+class CollectionPatch(_In):
     """Only `description` and `settings` can change. Chunk settings and the embedding model are fixed at creation
     (409 `REINDEX_REQUIRED`)."""
 
@@ -269,7 +282,7 @@ class UploadResult(_Out):
 # ---------------------------------------------------------------------------------------------- sources
 
 
-class SourceCreate(BaseModel):
+class SourceCreate(_In):
     model_config = ConfigDict(extra="forbid")
 
     type: Literal["folder", "crawl"]
@@ -307,7 +320,7 @@ class SourceOut(_Out):
             collection_id=row.collection_id,
             type=row.type,
             name=row.name,
-            config=dict(row.config),
+            config=redact_config(row.type, row.config),
             metadata_rules=list(row.metadata_rules),
             metadata_defaults=dict(row.metadata_defaults),
             delete_missing=row.delete_missing,
@@ -319,7 +332,7 @@ class SourceOut(_Out):
 # ---------------------------------------------------------------------------------------------- query and answer
 
 
-class QueryRequest(BaseModel):
+class QueryRequest(_In):
     model_config = ConfigDict(extra="forbid")
 
     query: str = Field(min_length=1, max_length=4000)
@@ -356,7 +369,7 @@ class QueryResponse(_Out):
     took_ms: int
 
 
-class AnswerRequest(BaseModel):
+class AnswerRequest(_In):
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(min_length=1, max_length=4000)

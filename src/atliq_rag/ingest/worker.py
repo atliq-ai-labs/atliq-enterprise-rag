@@ -24,6 +24,7 @@ from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow, DocumentRow, IngestJobRow, SourceRow
 from atliq_rag.db.session import Database
 from atliq_rag.ingest.blobs import BlobStore
+from atliq_rag.ingest.netguard import HostPolicy, require_public
 from atliq_rag.ingest.parsers import content_type_for
 from atliq_rag.ingest.pipelines import PipelineFactory
 from atliq_rag.ingest.sources import apply_rules, build_source
@@ -247,7 +248,26 @@ class IngestWorker:
         if source is None:
             await self._finish(job.id, "failed", error="The source no longer exists")
             return
-        connector = build_source(source.type, source.config)
+        connector = build_source(
+            source.type,
+            source.config,
+            data_dir=self._settings.data_dir,
+            allow_hosts=self._settings.crawl_allow_hosts,
+        )
+        try:
+            if source.type == "crawl":
+                await require_public(
+                    HostPolicy([self._settings.crawl_allow_hosts]), source.config["base_url"]
+                )
+            await self._sync_connector(job, collection, pipeline, source, connector)
+        finally:
+            owned = getattr(connector, "owned_client", None)
+            if owned is not None:
+                await owned.aclose()
+
+    async def _sync_connector(
+        self, job: IngestJobRow, collection: CollectionRow, pipeline: Any, source: SourceRow, connector: Any
+    ) -> None:
         total: int | None = None
         files = getattr(connector, "_files", None)
         if source.type == "folder" and callable(files):
