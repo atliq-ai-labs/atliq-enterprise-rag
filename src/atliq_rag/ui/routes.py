@@ -16,17 +16,25 @@ from fastapi.staticfiles import StaticFiles
 
 from atliq_rag.api import collections as api_collections
 from atliq_rag.api.schemas import CollectionCreate, CollectionPatch
-from atliq_rag.config import EMBEDDING_INPUT_LIMIT
+from atliq_rag.config import EMBEDDING_INPUT_LIMIT, Settings
 from atliq_rag.core.auth import UI_KEY
 from atliq_rag.core.collection_settings import merge_settings
 from atliq_rag.core.errors import ApiError, ValidationFailed
+from atliq_rag.core.platform import COOKIE as PLATFORM_COOKIE
 from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow, SourceRow
 from atliq_rag.export.builder import ExportTooLarge, build_export, preview_export
 from atliq_rag.ingest.chunker import DEFAULT_CHUNK_MAX_TOKENS, DEFAULT_CHUNK_OVERLAP_TOKENS
 from atliq_rag.state import AppState
 from atliq_rag.ui import admin, labs, pipeline_tabs
-from atliq_rag.ui.common import Protected, State, load_pipeline, login_redirect
+from atliq_rag.ui.common import (
+    Protected,
+    State,
+    load_pipeline,
+    login_redirect,
+    platform_login_target,
+    signed_in,
+)
 from atliq_rag.ui.render import UI_DIR, fragment, page, toast_header
 from atliq_rag.ui.session import (
     COOKIE,
@@ -34,7 +42,6 @@ from atliq_rag.ui.session import (
     LoginRequired,
     check_credentials,
     issue_cookie,
-    read_cookie,
 )
 from atliq_rag.ui.snippets import STAGES, snippet_for
 
@@ -51,15 +58,25 @@ def _safe_next(value: str | None) -> str:
     return value if value and re.fullmatch(r"/ui(/[A-Za-z0-9_./-]*)?", value) else "/ui/pipelines"
 
 
+def _settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
 @public.get("", response_class=HTMLResponse)
 async def root(request: Request) -> Response:
-    return RedirectResponse("/ui/pipelines", status_code=303)
+    return RedirectResponse(_settings(request).url("/ui/pipelines"), status_code=303)
 
 
 @public.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request, next: str | None = None) -> Response:
-    if read_cookie(request.app.state.settings, request.cookies.get(COOKIE)):
-        return RedirectResponse(_safe_next(next), status_code=303)
+    settings = _settings(request)
+    if signed_in(request):
+        return RedirectResponse(settings.url(_safe_next(next)), status_code=303)
+    if settings.platform_login_url:  # behind the platform one sign-in serves every product
+        return RedirectResponse(
+            platform_login_target(settings, settings.url(_safe_next(next))), status_code=303
+        )
     return page(request, "login.html", title="Sign in", next=_safe_next(next), error=None, username="")
 
 
@@ -70,7 +87,13 @@ async def login(
     password: Annotated[str, Form()] = "",
     next: Annotated[str | None, Form()] = None,
 ) -> Response:
-    settings = request.app.state.settings
+    settings = _settings(request)
+    if (
+        settings.platform_login_url
+    ):  # one sign-in behind the platform (it throttles attempts and signs out everywhere)
+        return RedirectResponse(
+            platform_login_target(settings, settings.url(_safe_next(next))), status_code=303
+        )
     if not check_credentials(settings, username, password):
         return page(
             request,
@@ -81,7 +104,7 @@ async def login(
             error="That user name and password do not match.",
             username=username,
         )
-    response = RedirectResponse(_safe_next(next), status_code=303)
+    response = RedirectResponse(settings.url(_safe_next(next)), status_code=303)
     response.set_cookie(
         COOKIE,
         issue_cookie(settings, username),
@@ -89,15 +112,20 @@ async def login(
         httponly=True,
         samesite="lax",
         secure=request.url.scheme == "https",
-        path="/",
+        path=settings.cookie_path,
     )
     return response
 
 
 @router.post("/logout")
-async def logout() -> Response:
-    response = Response(status_code=204, headers={"HX-Redirect": "/ui/login"})
-    response.delete_cookie(COOKIE, path="/")
+async def logout(request: Request) -> Response:
+    settings = _settings(request)
+    if settings.platform_login_url:  # the shared sign-in ends here too: same origin, same cookie
+        response = Response(status_code=204, headers={"HX-Redirect": settings.platform_login_url})
+        response.delete_cookie(PLATFORM_COOKIE, path="/")
+    else:
+        response = Response(status_code=204, headers={"HX-Redirect": settings.url("/ui/login")})
+    response.delete_cookie(COOKIE, path=settings.cookie_path)
     return response
 
 
@@ -143,9 +171,9 @@ def _new_form_defaults() -> dict[str, Any]:
     }
 
 
-def _location(path: str) -> str:
+def _location(request: Request, path: str) -> str:
     """``HX-Location``: navigate like a boosted link (no full page reload)."""
-    return json.dumps({"path": path, "target": "body", "swap": "innerHTML"})
+    return json.dumps({"path": _settings(request).url(path), "target": "body", "swap": "innerHTML"})
 
 
 def _errors(exc: ValidationFailed) -> dict[str, str]:
@@ -208,7 +236,9 @@ async def create_pipeline(
             errors=errors,
             limit=EMBEDDING_INPUT_LIMIT,
         )
-    return Response(status_code=204, headers={"HX-Location": _location(f"/ui/pipelines/{created.id}")})
+    return Response(
+        status_code=204, headers={"HX-Location": _location(request, f"/ui/pipelines/{created.id}")}
+    )
 
 
 # ---------------------------------------------------------------------------------------------- detail
@@ -245,14 +275,16 @@ async def pipeline_detail(request: Request, state: State, ref: str, tab: str = "
 
 
 @router.delete("/pipelines/{ref}")
-async def delete_pipeline(state: State, ref: str, confirm: Annotated[str, Form()] = "") -> Response:
+async def delete_pipeline(
+    request: Request, state: State, ref: str, confirm: Annotated[str, Form()] = ""
+) -> Response:
     row = await load_pipeline(state, ref)
     if confirm != row.name:
         raise ValidationFailed.field("confirm", f"Type {row.name} to confirm")
     await api_collections.delete_collection(row.id, state, UI_KEY)
     return Response(
         status_code=204,
-        headers={"HX-Location": _location("/ui/pipelines"), **toast_header(f"Deleted {row.name}.")},
+        headers={"HX-Location": _location(request, "/ui/pipelines"), **toast_header(f"Deleted {row.name}.")},
     )
 
 
@@ -285,8 +317,10 @@ async def stage_context(
         "settings_view": settings,
         "values": values or {},
         "errors": errors or {},
-        "snippet": snippet_for(stage, row, sources[:100], state.settings.parser, state.settings.llm_mode),
-        "parser": state.settings.parser,
+        "snippet": snippet_for(
+            stage, row, sources[:100], state.settings.effective_parser, state.settings.llm_mode
+        ),
+        "parser": state.settings.effective_parser,
         "llm_mode": state.settings.llm_mode,
         "llm_model": state.settings.llm_model,
         "embedding_limit": EMBEDDING_INPUT_LIMIT,
@@ -353,7 +387,7 @@ async def update_settings(
     fresh = await load_pipeline(state, updated.id)
     undo = {
         "method": "PATCH",
-        "url": f"/ui/pipelines/{row.id}/settings/{stage}",
+        "url": request.app.state.settings.url(f"/ui/pipelines/{row.id}/settings/{stage}"),
         "values": undo_values,
         "target": "#stage-panel",
     }
@@ -397,7 +431,7 @@ async def run_ingestion(request: Request, state: State, ref: str) -> Response:
         "partials/tab_jobs.html",
         headers={
             **toast_header(message, "info" if jobs else "note"),
-            "HX-Push-Url": f"/ui/pipelines/{row.id}?tab=jobs",
+            "HX-Push-Url": _settings(request).url(f"/ui/pipelines/{row.id}?tab=jobs"),
         },
         **context,
     )
@@ -458,6 +492,11 @@ async def export_zip(
 
 
 def mount_ui(app: FastAPI) -> None:
+    @app.get("/", include_in_schema=False)
+    async def root(request: Request) -> RedirectResponse:
+        """The service address opened in a browser leads to the explorer; the API lives under ``/v1``."""
+        return RedirectResponse(_settings(request).url("/ui"), status_code=303)
+
     app.mount("/ui/static", StaticFiles(directory=str(UI_DIR / "static")), name="ui-static")
     for module_router in (pipeline_tabs.router, labs.router, admin.router, router, public):
         app.include_router(module_router)

@@ -2,7 +2,7 @@
   <div class="rag-upload" data-upload-root>
     <div class="rag-upload-grid">
       <div>
-        <div class="au-dropzone" data-upload data-url="/ui/pipelines/{{ row.id }}/documents" data-refresh="/ui/pipelines/{{ row.id }}/documents" data-max-mb="{{ max_upload_mb }}">
+        <div class="au-dropzone" data-upload data-url="{{ base }}/ui/pipelines/{{ row.id }}/documents" data-refresh="{{ base }}/ui/pipelines/{{ row.id }}/documents" data-max-mb="{{ max_upload_mb }}">
           <span class="au-dropzone__title">Drop files here</span>
           <span class="au-dropzone__hint">PDF, DOCX, XLSX, HTML, Markdown or text, up to {{ max_upload_mb }} MB each</span>
           <label class="au-btn au-btn--secondary au-mt-2" style="cursor:pointer">Choose files<input type="file" multiple class="au-sr-only" data-upload-input accept=".pdf,.docx,.xlsx,.html,.htm,.md,.markdown,.txt"></label>

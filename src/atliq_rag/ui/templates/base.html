@@ -7,23 +7,37 @@
   <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}],"historyCacheSize":6,"defaultSettleDelay":0,"allowNestedOobSwaps":false}'>
   <title>{{ title }} · Atliq Enterprise RAG</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23888' stroke-width='3'/%3E%3Cpath d='M16 16h12a12 12 0 0 1-12 12z' fill='%23888'/%3E%3C/svg%3E">
-  <script src="/ui/static/atliq-ui/theme.js"></script>
-  <link rel="stylesheet" href="/ui/static/atliq-ui/atliq-ui.css">
-  <link rel="stylesheet" href="/ui/static/app.css">
-  <script src="/ui/static/htmx.min.js" defer></script>
-  <script src="/ui/static/atliq-ui/halftone.js" defer></script>
-  <script src="/ui/static/app.js" defer></script>
+  <script src="{{ base }}/ui/static/atliq-ui/theme.js"></script>
+  <link rel="stylesheet" href="{{ base }}/ui/static/atliq-ui/atliq-ui.css">
+  <link rel="stylesheet" href="{{ base }}/ui/static/app.css">
+  <script src="{{ base }}/ui/static/htmx.min.js" defer></script>
+  <script src="{{ base }}/ui/static/atliq-ui/halftone.js" defer></script>
+  <script src="{{ base }}/ui/static/app.js" defer></script>
 </head>
-<body class="au-body" hx-boost="true" data-csrf="{{ csrf }}" hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+<body class="au-body" hx-boost="true"{% if base %} data-base="{{ base }}"{% endif %} data-csrf="{{ csrf }}" hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
   <a class="au-skip" href="#main">Skip to content</a>
   <div class="au-shell">
     <span class="au-sidelabel" aria-hidden="true">Atliq AI · Enterprise RAG</span>
     <header class="au-topbar">
       <div class="au-topbar__inner">
-        <a class="au-topbar__brand" href="/ui/pipelines"><span class="au-mark" aria-hidden="true"></span><span class="au-topbar__wordmark">Atliq AI</span><span class="au-topbar__product au-hide-sm">Enterprise RAG</span></a>
+        {% if platform %}
+        <a class="au-topbar__brand" href="{{ platform.home }}" hx-boost="false" aria-label="Atliq AI home"><span class="au-mark" aria-hidden="true"></span><span class="au-topbar__wordmark">Atliq AI</span></a>
+        <details class="au-dropdown rag-switcher" data-dropdown>
+          <summary class="rag-switcher__summary" aria-label="Switch product, now in Enterprise RAG" title="Switch product"><span>Enterprise RAG</span></summary>
+          <nav class="au-menu au-menu--toggle rag-switcher__menu" aria-label="Products">
+            <div class="au-menu__heading">Atliq AI</div>
+            <a class="au-menu__item" href="{{ platform.home }}" hx-boost="false"><span class="au-menu__label">Home</span></a>
+            {% for p in platform.products %}
+            <a class="au-menu__item" href="{{ p.url }}" hx-boost="false"{% if p.current %} aria-current="page"{% endif %}><span class="au-menu__label">{{ p.label }}</span></a>
+            {% endfor %}
+          </nav>
+        </details>
+        {% else %}
+        <a class="au-topbar__brand" href="{{ base }}/ui/pipelines"><span class="au-mark" aria-hidden="true"></span><span class="au-topbar__wordmark">Atliq AI</span><span class="au-topbar__product au-hide-sm">Enterprise RAG</span></a>
+        {% endif %}
         <nav class="au-topbar__nav" id="primary-nav" aria-label="Primary" data-open="false">
           {% for key, label, url in nav %}
-          <a class="au-topbar__link" href="{{ url }}"{% if active == key %} aria-current="page"{% endif %}><span>{{ label }}</span></a>
+          <a class="au-topbar__link" href="{{ base }}{{ url }}"{% if active == key %} aria-current="page"{% endif %}><span>{{ label }}</span></a>
           {% endfor %}
         </nav>
         <div class="au-topbar__actions">
@@ -35,7 +49,7 @@
               <div class="au-menu__heading" role="presentation">Signed in as {{ user }}</div>
               <button type="button" class="au-menu__item" role="menuitem" data-open-shortcuts><span class="au-menu__label">Keyboard shortcuts</span><span class="au-menu__shortcut">?</span></button>
               <div class="au-menu__sep" role="separator"></div>
-              <button type="button" class="au-menu__item" role="menuitem" hx-post="/ui/logout" hx-swap="none"><span class="au-menu__label">Sign out</span></button>
+              <button type="button" class="au-menu__item" role="menuitem" hx-post="{{ base }}/ui/logout" hx-swap="none"><span class="au-menu__label">Sign out</span></button>
             </div>
           </details>
           <button type="button" class="au-btn au-btn--secondary au-btn--icon rag-menu-button" data-menu-toggle aria-label="Menu" aria-expanded="false" aria-controls="primary-nav"><span class="au-ic au-ic--dots" aria-hidden="true"></span></button>
@@ -48,7 +62,7 @@
     <footer class="au-footer">
       <div class="au-footer__inner au-container">
         <span class="rag-mono au-fs-xs">Atliq Enterprise RAG {{ version }} · {{ settings.embedding_model_name }}</span>
-        <span class="rag-mono au-fs-xs"><a class="au-link" href="/docs" target="_blank" rel="noopener">API reference</a> · <a class="au-link" href="/ui/about/known-limitations">Known limitations</a></span>
+        <span class="rag-mono au-fs-xs"><a class="au-link" href="{{ base }}/docs" target="_blank" rel="noopener">API reference</a> · <a class="au-link" href="{{ base }}/ui/about/known-limitations">Known limitations</a></span>
       </div>
     </footer>
   </div>

@@ -16,8 +16,9 @@ from markupsafe import Markup, escape
 
 from atliq_rag import __version__
 from atliq_rag.config import Settings
+from atliq_rag.core.errors import plain_error
 
-__all__ = ["NAV", "fragment", "highlight", "page", "templates", "toast_header"]
+__all__ = ["NAV", "fragment", "highlight", "page", "shell", "templates", "toast_header"]
 
 UI_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(UI_DIR / "templates"))
@@ -121,8 +122,33 @@ templates.env.filters.update(
     clock=clock,
     highlight=highlight,
     duration=duration,
+    plain_error=plain_error,
 )
 templates.env.globals.update(nav=NAV, version=__version__)
+
+
+def shell(settings: Settings) -> dict[str, Any] | None:
+    """The product switcher's data, or ``None`` when the explorer runs on its own (``PLATFORM_URL`` unset)."""
+    if not settings.platform_url:
+        return None
+    return {
+        "home": settings.platform_url,
+        "products": [
+            {
+                "key": "rag",
+                "label": "Enterprise RAG",
+                "url": settings.platform_link("/rag/ui/pipelines"),
+                "current": True,
+            },
+            {
+                "key": "builder",
+                "label": "AgentBuilder",
+                "url": settings.platform_link("/builder/"),
+                "current": False,
+            },
+        ],
+        "builder_tools": settings.platform_link("/builder/tools"),
+    }
 
 
 def _context(request: Request, extra: dict[str, Any]) -> dict[str, Any]:
@@ -131,6 +157,8 @@ def _context(request: Request, extra: dict[str, Any]) -> dict[str, Any]:
     return {
         "request": request,
         "settings": settings,
+        "base": settings.base_path,
+        "platform": shell(settings),
         "csrf": session.csrf if session else "",
         "signed_in": session is not None,
         "user": session.user if session else "",

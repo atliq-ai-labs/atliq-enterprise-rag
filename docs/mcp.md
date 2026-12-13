@@ -25,6 +25,10 @@ Tools return `structuredContent` and a text rendering. `list_collections` wraps 
 text. A failed call (an unknown or ungranted collection, a malformed filter) is a tool result with `isError: true`, not a
 protocol error. Every call writes a row to the query log with `kind = "mcp"`.
 
+Behind the platform gateway the endpoint is `/rag/mcp` on the platform's origin (the gateway removes `/rag`); inside the
+network it stays `http://rag:8701/mcp`. Agents and tools keep using a bearer key. A browser session of the platform can
+call it too, with the `X-Requested-By` header (see Operations, "Inside the platform").
+
 ## Tracing
 
 A `traceparent` in `_meta` continues the caller's trace: the `retrieval` span is created as its child.

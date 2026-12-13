@@ -10,6 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from atliq_rag.core.auth import ApiKey
 from atliq_rag.core.errors import InvalidApiKey, collection_not_found
+from atliq_rag.core.platform import check_cookie_origin, cookie_api_key, request_principal
 from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow
 from atliq_rag.state import AppState
@@ -45,8 +46,15 @@ async def authenticated(
     state: State,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> ApiKey:
-    """The key behind ``Authorization: Bearer <key>``; 401 ``INVALID_API_KEY`` when missing or unknown."""
+    """The key behind ``Authorization: Bearer <key>``; 401 ``INVALID_API_KEY`` when missing or unknown. Without a
+    bearer header a valid platform session cookie (when the platform is configured) acts as the explorer's admin key;
+    a request that carries a bearer header never falls back to the cookie."""
     key = state.keys.authenticate(credentials.credentials.strip() if credentials else None)
+    if key is None and credentials is None:
+        principal = request_principal(request)
+        if principal is not None:
+            check_cookie_origin(request, state.settings)
+            key = cookie_api_key(principal)
     if key is None:
         raise InvalidApiKey()
     holder = request_state.get()

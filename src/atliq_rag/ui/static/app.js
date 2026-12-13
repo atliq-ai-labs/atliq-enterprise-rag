@@ -18,6 +18,7 @@
     (children || []).forEach(function (c) { if (c) node.appendChild(c); });
     return node;
   }
+  function base() { return doc.body ? doc.body.getAttribute("data-base") || "" : ""; }
   function csrf() { return doc.body ? doc.body.getAttribute("data-csrf") || "" : ""; }
   function storage(key, value) {
     try {
@@ -220,8 +221,9 @@
 
   /* ------------------------------------------------------------------ command palette, shortcuts, theme */
   var palette = null;
-  function navigate(url) {
+  function navigate(url, full) {
     var a = el("a", { href: url, style: "display:none" });
+    if (full) a.setAttribute("hx-boost", "false");
     doc.body.appendChild(a);
     a.click();
     if (a.parentNode) a.parentNode.removeChild(a);
@@ -251,7 +253,7 @@
     root.addEventListener("mousedown", function (e) { if (e.target === root) closePalette(); });
     function actions() {
       return [
-        { group: "Actions", title: "New pipeline", hint: "Create", run: function () { if ($("#new-pipeline")) $("#new-pipeline").showModal(); else navigate("/ui/pipelines?new=1"); } },
+        { group: "Actions", title: "New pipeline", hint: "Create", run: function () { if ($("#new-pipeline")) $("#new-pipeline").showModal(); else navigate(base() + "/ui/pipelines?new=1"); } },
         { group: "Actions", title: "Toggle theme", hint: "T", run: function () { window.AtliqTheme && window.AtliqTheme.toggle(); } },
         { group: "Actions", title: "Show keyboard shortcuts", hint: "?", run: openShortcuts }
       ];
@@ -264,6 +266,7 @@
         items.push({ group: "Pipelines", title: "Search " + p.title, hint: "Search lab", url: p.search });
       });
       (data.docs || []).forEach(function (p) { items.push({ group: "Documentation", title: p.title, hint: "Docs", url: p.url }); });
+      (data.products || []).forEach(function (p) { items.push({ group: "Atliq AI", title: p.title, hint: p.hint || "Product", url: p.url, full: true }); });
       return items.concat(actions());
     }
     function render() {
@@ -295,7 +298,7 @@
       var item = palette.items[i];
       if (!item) return;
       closePalette();
-      if (item.run) item.run(); else if (item.url) navigate(item.url);
+      if (item.run) item.run(); else if (item.url) navigate(item.url, item.full);
     }
     input.addEventListener("input", function () { palette.index = 0; render(); });
     input.addEventListener("keydown", function (e) {
@@ -307,7 +310,7 @@
     });
     palette.all = actions();
     render();
-    window.fetch("/ui/palette.json", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+    window.fetch(base() + "/ui/palette.json", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
       if (!data || !palette) return;
       palette.all = build(data);
       render();
@@ -665,7 +668,7 @@
     body.top_k = parseInt(form.elements.top_k.value, 10) || 8;
     if (chips.length) body.filters = filtersObject(chips);
     var name = form.elements.collection.selectedOptions[0] ? form.elements.collection.selectedOptions[0].text : form.elements.collection.value;
-    var cmd = "curl -s -X POST \"" + window.location.origin + "/v1/collections/" + name + "/" + (lab === "answer" ? "answer" : "query") + "\" \\\n  -H \"Authorization: Bearer $RAG_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '" + JSON.stringify(body).replace(/'/g, "'\\''") + "'";
+    var cmd = "curl -s -X POST \"" + window.location.origin + base() + "/v1/collections/" + name + "/" + (lab === "answer" ? "answer" : "query") + "\" \\\n  -H \"Authorization: Bearer $RAG_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '" + JSON.stringify(body).replace(/'/g, "'\\''") + "'";
     copyText(cmd, b);
     showToast({ message: "curl command copied. It reads the key from $RAG_KEY." });
   });

@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>Sign in · Atliq Enterprise RAG</title>
-  <script src="/ui/static/atliq-ui/theme.js"></script>
-  <link rel="stylesheet" href="/ui/static/atliq-ui/atliq-ui.css">
-  <link rel="stylesheet" href="/ui/static/app.css">
-  <script src="/ui/static/atliq-ui/halftone.js" defer></script>
-  <script src="/ui/static/htmx.min.js" defer></script>
-  <script src="/ui/static/app.js" defer></script>
+  <script src="{{ base }}/ui/static/atliq-ui/theme.js"></script>
+  <link rel="stylesheet" href="{{ base }}/ui/static/atliq-ui/atliq-ui.css">
+  <link rel="stylesheet" href="{{ base }}/ui/static/app.css">
+  <script src="{{ base }}/ui/static/atliq-ui/halftone.js" defer></script>
+  <script src="{{ base }}/ui/static/htmx.min.js" defer></script>
+  <script src="{{ base }}/ui/static/app.js" defer></script>
 </head>
-<body class="au-body" hx-boost="false">
+<body class="au-body" hx-boost="false"{% if base %} data-base="{{ base }}"{% endif %}>
   <a class="au-skip" href="#sign-in">Skip to the form</a>
   <main class="rag-login" id="sign-in">
     <canvas data-au-halftone data-variant="field" data-cell="8" data-seed="31" data-speed="0.6" aria-hidden="true"></canvas>
     <button type="button" class="au-theme-dot" data-au-theme-toggle aria-label="Switch theme" style="position:absolute;top:16px;right:16px"></button>
     <section class="au-panel rag-login__panel" aria-labelledby="login-title">
       <div class="au-panel__caption"><span class="au-panel__fig">Fig. 1.</span><span class="au-panel__title">Explorer sign-in</span></div>
-      <form method="post" action="/ui/login" novalidate>
+      <form method="post" action="{{ base }}/ui/login" novalidate>
         <div class="au-panel__body au-form">
           <div class="rag-login__brand"><span class="au-mark" aria-hidden="true"></span><span>Atliq AI · Enterprise RAG</span></div>
           <h1 class="rag-login__title" id="login-title">Sign in</h1>

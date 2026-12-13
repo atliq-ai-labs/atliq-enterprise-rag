@@ -3,12 +3,12 @@
     <div class="au-search">
       <label class="au-sr-only" for="doc-search">Search documents</label>
       <input id="doc-search" name="q" type="search" class="au-input au-search__input" placeholder="Search by title or path" value="{{ q }}" autocomplete="off" data-focus-search hx-preserve="true"
-             hx-get="/ui/pipelines/{{ row.id }}/documents" hx-trigger="input changed delay:300ms, search" hx-target="#document-table" hx-swap="outerHTML" hx-boost="false">
+             hx-get="{{ base }}/ui/pipelines/{{ row.id }}/documents" hx-trigger="input changed delay:300ms, search" hx-target="#document-table" hx-swap="outerHTML" hx-boost="false">
       <span class="au-search__hint"><kbd class="au-kbd">/</kbd></span>
     </div>
     <div class="au-taglist" role="group" aria-label="Filter by status">
       {% for value, label in (('', 'All'), ('ready', 'Ready'), ('processing', 'Processing'), ('failed', 'Failed')) %}
-      <button type="button" class="au-chip" aria-pressed="{{ 'true' if status == value else 'false' }}" hx-get="/ui/pipelines/{{ row.id }}/documents?status={{ value }}" hx-include="#doc-search" hx-target="#document-table" hx-swap="outerHTML" hx-boost="false">{{ label }}{% if value %} <span class="rag-muted">{{ doc_status.get(value, 0) }}</span>{% endif %}</button>
+      <button type="button" class="au-chip" aria-pressed="{{ 'true' if status == value else 'false' }}" hx-get="{{ base }}/ui/pipelines/{{ row.id }}/documents?status={{ value }}" hx-include="#doc-search" hx-target="#document-table" hx-swap="outerHTML" hx-boost="false">{{ label }}{% if value %} <span class="rag-muted">{{ doc_status.get(value, 0) }}</span>{% endif %}</button>
       {% endfor %}
     </div>
   </div>
@@ -25,7 +25,7 @@
     </table>
   </div>
   {% elif q or status %}
-  <div class="au-empty au-empty--compact"><div class="au-empty__body"><h3 class="au-empty__title" style="font-size:22px">No documents match</h3><p class="au-empty__desc">Nothing in this pipeline matches that search or status. Clear the filters to see all {{ doc_total }} documents.</p><div class="au-empty__actions"><button type="button" class="au-btn au-btn--secondary" hx-get="/ui/pipelines/{{ row.id }}/documents" hx-target="#document-table" hx-swap="outerHTML" hx-boost="false">Clear filters</button></div></div></div>
+  <div class="au-empty au-empty--compact"><div class="au-empty__body"><h3 class="au-empty__title" style="font-size:22px">No documents match</h3><p class="au-empty__desc">Nothing in this pipeline matches that search or status. Clear the filters to see all {{ doc_total }} documents.</p><div class="au-empty__actions"><button type="button" class="au-btn au-btn--secondary" hx-get="{{ base }}/ui/pipelines/{{ row.id }}/documents" hx-target="#document-table" hx-swap="outerHTML" hx-boost="false">Clear filters</button></div></div></div>
   {% else %}
   <div class="au-empty au-empty--compact"><div class="au-empty__body"><h3 class="au-empty__title" style="font-size:22px">No documents yet</h3><p class="au-empty__desc">Drop files above to index them, or add a folder or crawl source and run ingestion.</p></div></div>
   {% endif %}

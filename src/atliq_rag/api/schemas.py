@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from atliq_rag.core.errors import plain_error
 from atliq_rag.core.text import contains_nul
 from atliq_rag.db.models import ChunkRow, CollectionRow, DocumentRow, IngestJobRow, QueryLogRow, SourceRow
 from atliq_rag.ingest.sources import redact_config
@@ -205,7 +206,7 @@ class DocumentOut(_Out):
             page_count=row.page_count,
             metadata=dict(row.metadata_),
             status=row.status,
-            error=row.error,
+            error=plain_error(row.error),
             created_at=iso_required(row.created_at),
             updated_at=iso_required(row.updated_at),
         )
@@ -266,7 +267,7 @@ class JobOut(_Out):
             total=row.total,
             processed=row.processed,
             failed=row.failed,
-            error=row.error,
+            error=plain_error(row.error),
             created_at=iso_required(row.created_at),
             started_at=iso(row.started_at),
             finished_at=iso(row.finished_at),
@@ -440,5 +441,5 @@ class QueryLogEntry(_Out):
             top_k=row.top_k,
             result_count=row.result_count,
             latency_ms=row.latency_ms,
-            error=row.error,
+            error=plain_error(row.error),
         )

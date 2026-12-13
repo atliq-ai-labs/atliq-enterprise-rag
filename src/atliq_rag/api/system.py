@@ -50,7 +50,9 @@ async def health(state: State) -> Health:
 )
 async def version(state: State, key: Viewer) -> VersionInfo:
     return VersionInfo(
-        version=__version__, embedding_model=state.settings.embedding_model_name, parser=state.settings.parser
+        version=__version__,
+        embedding_model=state.settings.embedding_model_name,
+        parser=state.settings.effective_parser,
     )
 
 

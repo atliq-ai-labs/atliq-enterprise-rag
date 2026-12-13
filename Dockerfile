@@ -7,8 +7,10 @@ COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY wheels ./wheels
 RUN uv sync --frozen --no-dev --no-install-project
 ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH=/app/src PYTHONUNBUFFERED=1
-# bake the embedding model weights into the image
-RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"
+# bake the embedding model weights into the image; a development build that runs with EMBEDDING_MODEL=hash can skip
+# the download: docker build --build-arg BAKE_MODEL=false .
+ARG BAKE_MODEL=true
+RUN if [ "$BAKE_MODEL" = "true" ]; then python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"; fi
 COPY src ./src
 COPY migrations ./migrations
 COPY config ./config

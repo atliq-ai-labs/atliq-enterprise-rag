@@ -3,7 +3,7 @@
 {% block content %}
 <div class="au-container au-page">
   {% call page_header("04 — Keys", "Keys", "who may call the API.", "API keys identify services, never people. Each has a role and the pipelines it may use. The keys themselves are never shown: they live in the key file, and the service holds only their hashes.") %}
-    <button type="button" class="au-btn au-btn--primary" hx-post="/ui/keys/reload" hx-target="#key-table" hx-swap="outerHTML" hx-boost="false">Reload keys</button>
+    <button type="button" class="au-btn au-btn--primary" hx-post="{{ base }}/ui/keys/reload" hx-target="#key-table" hx-swap="outerHTML" hx-boost="false">Reload keys</button>
   {% endcall %}
   {% include "partials/key_table.html" %}
   <section class="rag-section" aria-labelledby="roles-title">

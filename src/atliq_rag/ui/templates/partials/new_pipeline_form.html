@@ -1,5 +1,5 @@
 {% from "macros.html" import field_error %}
-<form id="new-pipeline-form" data-new-pipeline data-limit="{{ limit }}" hx-post="/ui/pipelines" hx-target="this" hx-swap="outerHTML" hx-boost="false" novalidate>
+<form id="new-pipeline-form" data-new-pipeline data-limit="{{ limit }}" hx-post="{{ base }}/ui/pipelines" hx-target="this" hx-swap="outerHTML" hx-boost="false" novalidate>
   <div class="au-modal__body au-form">
     {% if errors.get('form') %}<div class="au-banner au-banner--hatch" role="alert"><div class="au-banner__body"><span class="au-banner__title">{{ errors.form }}</span></div></div>{% endif %}
     <div class="au-field">

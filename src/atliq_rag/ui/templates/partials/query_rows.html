@@ -3,7 +3,7 @@
   <td class="rag-muted rag-mono" style="white-space:nowrap" title="{{ r.ts | stamp }}">{{ r.ts | clock }} UTC<br><span class="au-fs-xs">{{ r.ts.strftime('%b %d') }}</span></td>
   <td>{{ names.get(r.collection_id, '(deleted)') if r.collection_id else '' }}</td>
   <td><span class="au-badge au-badge--sm {{ 'au-badge--failed' if r.error else 'au-badge--neutral' }}">{{ r.kind }}</span></td>
-  <td><div class="rag-query-text" title="{{ r.query }}">{{ r.query }}</div>{% if r.error %}<div class="rag-error-text">{{ r.error[:120] }}</div>{% endif %}<span class="rag-muted rag-mono au-fs-xs">{{ r.mode }}{% if r.top_k %} · top {{ r.top_k }}{% endif %}</span></td>
+  <td><div class="rag-query-text" title="{{ r.query }}">{{ r.query }}</div>{% if r.error %}<div class="rag-error-text">{{ (r.error | plain_error)[:120] }}</div>{% endif %}<span class="rag-muted rag-mono au-fs-xs">{{ r.mode }}{% if r.top_k %} · top {{ r.top_k }}{% endif %}</span></td>
   <td>{% if r.filters %}<span class="rag-chips">{% for k, v in r.filters.items() %}<span class="au-tag">{{ k }}{{ ' ∈ ' if v is mapping else ' = ' }}{{ (v.get('any_of') or v.get('in') or []) | join(', ') if v is mapping else v }}</span>{% endfor %}</span>{% else %}<span class="rag-muted">none</span>{% endif %}</td>
   <td class="au-num">{{ r.result_count if r.result_count is not none else '—' }}</td>
   <td class="au-num">{{ r.latency_ms | duration }}</td>
@@ -11,5 +11,5 @@
 </tr>
 {% endfor %}
 {% if next_cursor %}
-<tr><td colspan="8"><button type="button" class="au-btn au-btn--secondary au-btn--sm" hx-get="/ui/queries?cursor={{ next_cursor }}&collection={{ collection }}&kind={{ kind }}" hx-target="closest tr" hx-swap="outerHTML" hx-boost="false">Load more</button></td></tr>
+<tr><td colspan="8"><button type="button" class="au-btn au-btn--secondary au-btn--sm" hx-get="{{ base }}/ui/queries?cursor={{ next_cursor }}&collection={{ collection | urlencode }}&kind={{ kind }}&q={{ q | urlencode }}" hx-target="closest tr" hx-swap="outerHTML" hx-boost="false">Load more</button></td></tr>
 {% endif %}

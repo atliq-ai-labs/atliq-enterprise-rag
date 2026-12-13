@@ -4,6 +4,29 @@ All notable changes are listed here. The project follows [semantic versioning](h
 
 ## Unreleased
 
+### Added
+
+- Platform mode, switched on by configuration (`BASE_PATH`, `PLATFORM_URL`, `PLATFORM_LOGIN_URL`,
+  `PLATFORM_SESSION_KEY`; all empty by default, and then nothing changes):
+  - every address the service emits honours a base path, so the explorer, the API, the API reference and the MCP
+    endpoint work behind a gateway that serves them under a prefix such as `/rag`;
+  - the platform's shared sign-in cookie is accepted for the explorer, `/v1` and `/mcp`, with a custom-header or
+    same-origin rule for state-changing calls made with it, and unauthenticated browsers are sent to the platform
+    sign-in;
+  - a product switcher in the top bar of every explorer page, a "Use in an agent" button on the pipeline page, and
+    the platform's products in the command palette.
+- The Queries page filters by `pipeline` and `q` (text contained in the query), also from the address.
+- `BAKE_MODEL` build argument of the image (default `true`) to skip downloading the embedding model for development.
+
+### Changed
+
+- `GET /` redirects to the explorer (`/ui`) instead of answering with a JSON 404. The API paths are unchanged.
+- `PARSER=docling` takes effect only where the `docling` package is installed; otherwise the light parser is used, with
+  a start-up warning and a note on the About page, instead of every upload failing with an install hint. With Docling
+  enabled, only PDF, DOCX and HTML go to it (Markdown, text and spreadsheets stay with the light parser), and a
+  document Docling cannot read is read by the light parser. `/v1/version` and exports report the parser in use.
+- A failure that would tell the reader to install a package is shown as a plain sentence; the detail stays in the log.
+
 ### Security
 
 - Crawl sources refuse loopback, private, link-local and other non-public addresses, internal host names, credentials in

@@ -11,7 +11,7 @@
     </div>
   </div>
   {% else %}
-  <div class="au-empty"><div class="au-empty__body"><span class="au-empty__eyebrow">Search lab</span><h2 class="au-empty__title">Nothing to search yet</h2><p class="au-empty__desc">Create a pipeline and add documents first. Then come back to try queries against it.</p><div class="au-empty__actions"><a class="au-btn au-btn--primary au-btn--arrow" href="/ui/pipelines?new=1">Create a pipeline</a></div></div><div class="au-empty__art"><canvas data-au-halftone data-variant="rings" data-cell="8" data-seed="5" aria-hidden="true"></canvas></div></div>
+  <div class="au-empty"><div class="au-empty__body"><span class="au-empty__eyebrow">Search lab</span><h2 class="au-empty__title">Nothing to search yet</h2><p class="au-empty__desc">Create a pipeline and add documents first. Then come back to try queries against it.</p><div class="au-empty__actions"><a class="au-btn au-btn--primary au-btn--arrow" href="{{ base }}/ui/pipelines?new=1">Create a pipeline</a></div></div><div class="au-empty__art"><canvas data-au-halftone data-variant="rings" data-cell="8" data-seed="5" aria-hidden="true"></canvas></div></div>
   {% endif %}
 </div>
 {% endblock %}

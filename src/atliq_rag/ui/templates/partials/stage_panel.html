@@ -32,7 +32,7 @@
         {% elif stage.key == 'index' %}
           <dl class="au-kv"><div><dt>Store</dt><dd>PostgreSQL with pgvector</dd></div><div><dt>Vector index</dt><dd>HNSW, cosine distance</dd></div><div><dt>Keyword index</dt><dd>tsvector over section and text (GIN)</dd></div><div><dt>Metadata index</dt><dd>jsonb (GIN)</dd></div><div><dt>Documents</dt><dd class="au-num">{{ documents | number }}</dd></div><div><dt>Chunks</dt><dd class="au-num">{{ chunks | number }}</dd></div></dl>
         {% elif stage.key == 'retrieve' %}
-          <form id="retrieve-form" hx-patch="/ui/pipelines/{{ row.id }}/settings/retrieve" hx-target="#stage-drawer" hx-swap="innerHTML" hx-boost="false" class="au-form" novalidate>
+          <form id="retrieve-form" hx-patch="{{ base }}/ui/pipelines/{{ row.id }}/settings/retrieve" hx-target="#stage-drawer" hx-swap="innerHTML" hx-boost="false" class="au-form" novalidate>
             <div class="au-field">
               <span class="au-field__label" id="rs-mode">Default mode</span>
               <div class="au-segmented au-segmented--block" role="radiogroup" aria-labelledby="rs-mode">
@@ -58,7 +58,7 @@
             <div><button type="submit" class="au-btn au-btn--primary">Save retrieval settings</button></div>
           </form>
         {% elif stage.key == 'answer' %}
-          <form id="answer-form" hx-patch="/ui/pipelines/{{ row.id }}/settings/answer" hx-target="#stage-drawer" hx-swap="innerHTML" hx-boost="false" class="au-form" novalidate>
+          <form id="answer-form" hx-patch="{{ base }}/ui/pipelines/{{ row.id }}/settings/answer" hx-target="#stage-drawer" hx-swap="innerHTML" hx-boost="false" class="au-form" novalidate>
             <div class="au-field">
               <label class="au-field__label" for="as-model">Model</label>
               <input id="as-model" name="model" class="au-input au-input--mono" value="{{ values.get('model') or answer.model }}" autocomplete="off" spellcheck="false"{% if errors.get('model') %} aria-invalid="true"{% endif %}>
@@ -84,9 +84,9 @@
       </div>
     </div>
     <div class="au-drawer__footer">
-      {% if pos > 0 %}<button type="button" class="au-btn au-btn--ghost" data-stage-nav hx-get="/ui/pipelines/{{ row.id }}/stage/{{ keys[pos - 1] }}" hx-target="#stage-drawer" hx-swap="innerHTML" hx-boost="false">← {{ stages[pos - 1].label }}</button>{% endif %}
+      {% if pos > 0 %}<button type="button" class="au-btn au-btn--ghost" data-stage-nav hx-get="{{ base }}/ui/pipelines/{{ row.id }}/stage/{{ keys[pos - 1] }}" hx-target="#stage-drawer" hx-swap="innerHTML" hx-boost="false">← {{ stages[pos - 1].label }}</button>{% endif %}
       <span class="au-grow"></span>
-      {% if pos < keys | length - 1 %}<button type="button" class="au-btn au-btn--secondary" hx-get="/ui/pipelines/{{ row.id }}/stage/{{ keys[pos + 1] }}" hx-target="#stage-drawer" hx-swap="innerHTML" hx-boost="false">{{ stages[pos + 1].label }} →</button>{% endif %}
+      {% if pos < keys | length - 1 %}<button type="button" class="au-btn au-btn--secondary" hx-get="{{ base }}/ui/pipelines/{{ row.id }}/stage/{{ keys[pos + 1] }}" hx-target="#stage-drawer" hx-swap="innerHTML" hx-boost="false">{{ stages[pos + 1].label }} →</button>{% endif %}
       <button type="button" class="au-btn au-btn--primary" data-drawer-close>Close</button>
     </div>
   </aside>

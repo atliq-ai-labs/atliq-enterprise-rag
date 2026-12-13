@@ -19,7 +19,7 @@ from atliq.rag.protocols import Hit, PipelineContext
 
 from atliq_rag.core.auth import ApiKey
 from atliq_rag.core.collection_settings import merge_settings
-from atliq_rag.core.errors import LlmUnavailable, ServiceUnavailable, ValidationFailed
+from atliq_rag.core.errors import LlmUnavailable, ServiceUnavailable, ValidationFailed, failure_text
 from atliq_rag.core.text import reject_nul
 from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow
@@ -67,6 +67,9 @@ def _check_request(query: str, mode: str, top_k: int, field: str = "query") -> N
 
 def _engine_error(exc: Exception) -> Exception:
     if isinstance(exc, ConnectorError):
+        if "pip install" in str(exc):
+            log.warning("index component missing", extra={"error": str(exc)[:300]})
+            return ServiceUnavailable(f"The index is unavailable. {failure_text(exc)}")
         return ServiceUnavailable(f"The index is unavailable: {exc}")
     return exc
 

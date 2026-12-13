@@ -1,5 +1,5 @@
 {% from "macros.html" import job_badge %}
-<div id="job-table"{% if active %} hx-get="/ui/pipelines/{{ row.id }}/jobs" hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML" hx-boost="false"{% endif %}>
+<div id="job-table"{% if active %} hx-get="{{ base }}/ui/pipelines/{{ row.id }}/jobs" hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML" hx-boost="false"{% endif %}>
   <div class="rag-toolbar">
     <p class="au-text-sm au-secondary" style="margin:0">{% if active %}<span class="au-badge au-badge--sm au-badge--running">Live</span> Updating every 2 seconds while a job is running.{% else %}Ingestion runs in the service, one job at a time per worker. This list refreshes while jobs are active.{% endif %}</p>
   </div>
@@ -17,7 +17,7 @@
           <td>{{ job_badge(j.status) }}</td>
           <td>
             <div class="au-progress au-progress--sm{% if j.status == 'running' %} au-progress--active{% elif j.status == 'succeeded' %} au-progress--solid{% endif %}{% if j.status == 'running' and not j.total %} au-progress--indeterminate{% endif %}" role="progressbar" aria-valuemin="0" aria-valuemax="100" {% if j.total or j.status != 'running' %}aria-valuenow="{{ pct }}"{% endif %} aria-label="Progress of job {{ j.id }}" style="--au-progress:{{ pct }}%"><div class="au-progress__track"><div class="au-progress__bar"></div></div></div>
-            <div class="rag-job-note au-mt-1">{{ j.processed }}{% if j.total %} of {{ j.total }}{% endif %} done{% if j.failed %} · <strong>{{ j.failed }} failed</strong>{% endif %}{% if j.error %}<br><span title="{{ j.error }}">{{ j.error[:140] }}</span>{% endif %}</div>
+            <div class="rag-job-note au-mt-1">{{ j.processed }}{% if j.total %} of {{ j.total }}{% endif %} done{% if j.failed %} · <strong>{{ j.failed }} failed</strong>{% endif %}{% if j.error %}<br><span title="{{ j.error | plain_error }}">{{ (j.error | plain_error)[:140] }}</span>{% endif %}</div>
           </td>
           <td class="rag-muted" title="{{ j.created_at | stamp }}">{{ (j.started_at or j.created_at) | ago }}</td>
           <td class="rag-muted au-num">{% if j.finished_at and j.started_at %}{{ ((j.finished_at - j.started_at).total_seconds() * 1000) | int | duration }}{% elif j.status == 'queued' %}waiting{% else %}…{% endif %}</td>

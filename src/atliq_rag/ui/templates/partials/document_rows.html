@@ -1,4 +1,4 @@
 {% for d in items %}{% include "partials/document_row.html" %}{% endfor %}
 {% if next_cursor %}
-<tr class="rag-load-more"><td colspan="7"><button type="button" class="au-btn au-btn--secondary au-btn--sm" hx-get="/ui/pipelines/{{ row.id }}/documents?cursor={{ next_cursor }}&status={{ status }}&q={{ q | urlencode }}" hx-target="closest tr" hx-swap="outerHTML" hx-boost="false">Load more</button></td></tr>
+<tr class="rag-load-more"><td colspan="7"><button type="button" class="au-btn au-btn--secondary au-btn--sm" hx-get="{{ base }}/ui/pipelines/{{ row.id }}/documents?cursor={{ next_cursor }}&status={{ status }}&q={{ q | urlencode }}" hx-target="closest tr" hx-swap="outerHTML" hx-boost="false">Load more</button></td></tr>
 {% endif %}

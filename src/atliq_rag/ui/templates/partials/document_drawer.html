@@ -16,7 +16,7 @@
         <div><dt>Metadata</dt><dd>{{ meta_chips(doc.metadata_, 20) }}</dd></div>
         <div><dt>Updated</dt><dd>{{ doc.updated_at | stamp }}</dd></div>
       </dl>
-      {% if doc.error %}<div class="au-banner au-banner--hatch au-mt-4" role="alert"><div class="au-banner__body"><span class="au-banner__title">Indexing failed</span><span class="au-banner__text">{{ doc.error }}</span></div></div>{% endif %}
+      {% if doc.error %}<div class="au-banner au-banner--hatch au-mt-4" role="alert"><div class="au-banner__body"><span class="au-banner__title">Indexing failed</span><span class="au-banner__text">{{ doc.error | plain_error }}</span></div></div>{% endif %}
       <div class="rag-drawer-section au-mt-4">
         <span class="au-caption">Chunks{% if chunks %} ({{ chunks | length }}{{ '+' if more else '' }} shown){% endif %}</span>
         {% if chunks %}

@@ -1,4 +1,4 @@
-<form id="export-form" hx-get="/ui/pipelines/{{ row.id }}/export/files" hx-trigger="change" hx-target="#export-files" hx-swap="innerHTML" hx-boost="false" onsubmit="return false">
+<form id="export-form" hx-get="{{ base }}/ui/pipelines/{{ row.id }}/export/files" hx-trigger="change" hx-target="#export-files" hx-swap="innerHTML" hx-boost="false" onsubmit="return false">
   <div class="au-modal__header"><div class="au-modal__titles"><span class="au-modal__eyebrow">Export as code</span><h2 class="au-modal__title" id="export-title">{{ row.name }} as a project</h2></div><button type="button" class="au-btn au-btn--ghost au-btn--icon au-btn--sm au-modal__close" aria-label="Close" data-dialog-close><span class="au-ic au-ic--cross" aria-hidden="true"></span></button></div>
   <div class="au-modal__body">
     <p class="au-text-sm au-secondary" style="margin-top:0">A repository that runs the same engine with the same settings: the pipeline spec, code, tests, a Dockerfile, a compose file and CI. API keys and the model endpoint's key are never included.</p>
@@ -11,6 +11,6 @@
   </div>
   <div class="au-modal__footer">
     <button type="button" class="au-btn au-btn--ghost" data-dialog-close>Close</button>
-    <a class="au-btn au-btn--primary au-btn--arrow" id="export-download" href="/ui/pipelines/{{ row.id }}/export.zip" download data-export-base="/ui/pipelines/{{ row.id }}/export.zip" hx-boost="false">Download the project</a>
+    <a class="au-btn au-btn--primary au-btn--arrow" id="export-download" href="{{ base }}/ui/pipelines/{{ row.id }}/export.zip" download data-export-base="{{ base }}/ui/pipelines/{{ row.id }}/export.zip" hx-boost="false">Download the project</a>
   </div>
 </form>

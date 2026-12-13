@@ -213,7 +213,7 @@ async def _build(
     spec = build_spec(
         row,
         sources,
-        parser=state.settings.parser,
+        parser=state.settings.effective_parser,
         include_documents=include_documents,
         has_uploads=has_uploads,
     )

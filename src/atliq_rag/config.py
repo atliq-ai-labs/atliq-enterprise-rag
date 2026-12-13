@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
+import functools
 import hashlib
+import importlib.util
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-__all__ = ["HASH_EMBEDDING_MODEL", "Settings", "SettingsError", "default_docs_dir"]
+__all__ = [
+    "HASH_EMBEDDING_MODEL",
+    "Settings",
+    "SettingsError",
+    "default_docs_dir",
+    "docling_installed",
+    "normalize_base_path",
+]
 
 #: ``EMBEDDING_MODEL`` value that selects the offline hash embedder (tests and local development)
 HASH_EMBEDDING_MODEL = "hash"
@@ -21,12 +33,48 @@ class SettingsError(ValueError):
     """An environment variable has an unusable value (the service refuses to start)."""
 
 
+@functools.cache
+def docling_installed() -> bool:
+    """Whether the optional ``docling`` package can be imported (the standard image does not include it)."""
+    try:
+        return importlib.util.find_spec("docling") is not None
+    except (ImportError, ValueError):
+        return False
+
+
 def default_docs_dir() -> Path:
     """The product documentation: ``/app/docs`` in the image, ``docs/`` of the checkout otherwise."""
     for candidate in (Path("/app/docs"), Path(__file__).resolve().parents[2] / "docs"):
         if candidate.is_dir():
             return candidate
     return Path("docs")
+
+
+_BASE_PATH = re.compile(r"/[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*")
+
+
+def normalize_base_path(value: str) -> str:
+    """``""`` (standalone) or ``/prefix`` without a trailing slash. Raises :class:`SettingsError` for anything else."""
+    cleaned = value.strip().rstrip("/")
+    if not cleaned:
+        return ""
+    if not _BASE_PATH.fullmatch(cleaned) or {".", ".."} & set(cleaned.split("/")):
+        raise SettingsError(
+            f"BASE_PATH must look like /rag (letters, digits, - . _ ~ and slashes), got {value!r}"
+        )
+    return cleaned
+
+
+def _session_key(raw: str) -> bytes:
+    if not raw:
+        return b""
+    try:
+        key = base64.b64decode(raw + "=" * (-len(raw) % 4), altchars=b"-_", validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise SettingsError("PLATFORM_SESSION_KEY must be base64") from exc
+    if len(key) < 32:
+        raise SettingsError("PLATFORM_SESSION_KEY must decode to at least 32 bytes")
+    return key
 
 
 def _int(env: Mapping[str, str], name: str, default: int, minimum: int = 0) -> int:
@@ -79,6 +127,15 @@ class Settings:
     blobs_dir: str = ""
     docs_dir: str = ""
     session_secret: str = field(default="", repr=False)
+    #: the path prefix this service is served under behind the gateway (``/rag``); empty when it runs on its own
+    base_path: str = ""
+    #: the platform home as the browser reaches it (``/``, or a full URL); empty switches the shell off
+    platform_url: str = ""
+    #: where an unauthenticated browser is sent to sign in (``/login``); empty keeps the explorer's own sign-in
+    platform_login_url: str = ""
+    #: the key that signs the platform's session cookie, shared with the platform and AgentBuilder; empty means the
+    #: platform cookie is not accepted
+    platform_session_key: bytes = field(default=b"", repr=False)
 
     # -- derived ----------------------------------------------------------------------------------
 
@@ -95,6 +152,17 @@ class Settings:
     def dsn(self) -> str:
         """The URL in libpq form, for the engine's connection pool."""
         return "postgresql://" + self.sqlalchemy_url[len("postgresql+psycopg://") :]
+
+    @property
+    def effective_parser(self) -> str:
+        """The parser in use. ``PARSER=docling`` only takes effect where the ``docling`` package is installed;
+        elsewhere the light parser reads the documents and nothing fails on a missing package."""
+        return "docling" if self.parser == "docling" and docling_installed() else "light"
+
+    @property
+    def parser_fallback(self) -> bool:
+        """``PARSER=docling`` was asked for but the light parser is in use because Docling is not installed."""
+        return self.parser == "docling" and self.effective_parser == "light"
 
     @property
     def uses_hash_embeddings(self) -> bool:
@@ -126,6 +194,24 @@ class Settings:
         """The key that signs UI session cookies: ``SESSION_SECRET``, else derived from the UI account."""
         material = self.session_secret or f"{self.ui_user}\x00{self.ui_password}"
         return hashlib.sha256(("atliq-rag-session\x00" + material).encode()).digest()
+
+    def url(self, path: str) -> str:
+        """An address on this service as the browser reaches it: ``path`` (starting with a slash) behind the base
+        path. Every absolute path the service emits (links, redirects, cookie paths) goes through here."""
+        return self.base_path + path
+
+    @property
+    def platform_home(self) -> str:
+        """The platform home URL without a trailing slash (``""`` for ``/``)."""
+        return self.platform_url.rstrip("/")
+
+    def platform_link(self, path: str) -> str:
+        """An address on the platform origin (``path`` starts with a slash)."""
+        return self.platform_home + path
+
+    @property
+    def cookie_path(self) -> str:
+        return self.base_path or "/"
 
     # -- loading ----------------------------------------------------------------------------------
 
@@ -172,4 +258,8 @@ class Settings:
             blobs_dir=e.get("BLOBS_DIR", "").strip(),
             docs_dir=e.get("DOCS_DIR", "").strip(),
             session_secret=e.get("SESSION_SECRET", "").strip(),
+            base_path=normalize_base_path(e.get("BASE_PATH", "")),
+            platform_url=e.get("PLATFORM_URL", "").strip(),
+            platform_login_url=e.get("PLATFORM_LOGIN_URL", "").strip(),
+            platform_session_key=_session_key(e.get("PLATFORM_SESSION_KEY", "").strip()),
         )

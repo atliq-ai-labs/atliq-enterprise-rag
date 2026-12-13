@@ -13,16 +13,17 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from atliq_rag import __version__
 from atliq_rag.api import collections, documents, jobs, query, sources, system
-from atliq_rag.api.middleware import RequestContextMiddleware
+from atliq_rag.api.middleware import BasePathMiddleware, RequestContextMiddleware
 from atliq_rag.config import Settings, SettingsError
 from atliq_rag.core.auth import KeyFileError, KeyStore, bearer_token
 from atliq_rag.core.errors import ApiError, InvalidApiKey
 from atliq_rag.core.ids import new_request_id
+from atliq_rag.core.platform import request_principal
 from atliq_rag.db.session import Database, ensure_selector_event_loop
 from atliq_rag.ingest.blobs import BlobStore
 from atliq_rag.ingest.documents import DocumentService
@@ -107,7 +108,8 @@ def _install_error_handlers(app: FastAPI) -> None:
             # the body is parsed before the key dependency runs: a caller without a valid key still gets 401
             state = getattr(request.app.state, "rag", None)
             token = bearer_token(request.headers.get("authorization"))
-            if state is not None and state.keys.authenticate(token) is None:
+            cookie_ok = token is None and request_principal(request) is not None
+            if state is not None and not cookie_ok and state.keys.authenticate(token) is None:
                 return _error_response(request, InvalidApiKey())
         details = []
         for err in exc.errors():
@@ -183,12 +185,17 @@ def create_app(settings: Settings | None = None, *, llm: Any = None, keys: KeySt
             warm: asyncio.Task[None] | None = None
             if not settings.uses_hash_embeddings:
                 warm = asyncio.create_task(_warm_up(state), name="warm-up")
+            if settings.parser_fallback:
+                log.warning(
+                    "PARSER=docling is set but the docling package is not installed in this image; "
+                    "the light parser reads the documents"
+                )
             log.info(
                 "started",
                 extra={
                     "version": __version__,
                     "embedding_model": settings.embedding_model_name,
-                    "parser": settings.parser,
+                    "parser": settings.effective_parser,
                     "llm_mode": settings.llm_mode,
                 },
             )
@@ -208,10 +215,14 @@ def create_app(settings: Settings | None = None, *, llm: Any = None, keys: KeySt
         description=DESCRIPTION,
         openapi_tags=TAGS,
         redoc_url=None,
+        docs_url=None,
+        servers=[{"url": settings.base_path}] if settings.base_path else None,
         lifespan=lifespan,
     )
     app.state.settings = settings
     app.add_middleware(RequestContextMiddleware)
+    if settings.base_path:
+        app.add_middleware(BasePathMiddleware, base_path=settings.base_path)
     _install_error_handlers(app)
     for module in (system, collections, documents, sources, jobs, query):
         app.include_router(module.router)
@@ -220,7 +231,23 @@ def create_app(settings: Settings | None = None, *, llm: Any = None, keys: KeySt
 
     app.include_router(mcp_router)
     mount_ui(app)
+    _add_api_reference(app, settings)
     return app
+
+
+def _add_api_reference(app: FastAPI, settings: Settings) -> None:
+    """The API reference: one self-contained page (nothing is loaded from another host, so it works offline)."""
+    from atliq_rag.core.api_reference import api_reference_html
+
+    @app.get("/docs", include_in_schema=False)
+    async def api_reference() -> Response:
+        page = api_reference_html(
+            openapi_url=settings.url("/openapi.json"),
+            title=f"{app.title} - API reference",
+            name="Atliq Enterprise RAG",
+            home_url=settings.platform_link("/") if settings.platform_url else settings.url("/ui/pipelines"),
+        )
+        return HTMLResponse(page)
 
 
 async def _warm_up(state: AppState) -> None:

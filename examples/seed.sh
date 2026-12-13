@@ -13,7 +13,13 @@ CORPUS_PATH="${CORPUS_PATH:-/data/corpus}"
 AUTH=(-H "Authorization: Bearer ${KEY}")
 JSON=(-H "Content-Type: application/json")
 
-PYTHON="${PYTHON:-$(command -v python3 || command -v python)}"
+# A real interpreter: on Windows `python3` can be a Store stub that only prints "Python was not found".
+if [ -z "${PYTHON:-}" ]; then
+  for candidate in python3 python py; do
+    if "${candidate}" -c "import sys" >/dev/null 2>&1; then PYTHON="${candidate}"; break; fi
+  done
+fi
+PYTHON="${PYTHON:?no working python on PATH (set PYTHON=...)}"
 json() { "${PYTHON}" -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 
 echo "Waiting for ${BASE_URL}/health ..."

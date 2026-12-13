@@ -10,6 +10,6 @@
     </table>
   </div>
   {% else %}
-  <div class="au-empty au-empty--compact"><div class="au-empty__body"><h3 class="au-empty__title" style="font-size:22px">No queries logged{{ ' for these filters' if collection or kind else ' yet' }}</h3><p class="au-empty__desc">Queries from the search lab, the answer lab, the REST API and MCP tools appear here the moment they run.</p><div class="au-empty__actions"><a class="au-btn au-btn--secondary" href="/ui/search">Open the search lab</a></div></div></div>
+  <div class="au-empty au-empty--compact"><div class="au-empty__body"><h3 class="au-empty__title" style="font-size:22px">No queries logged{{ ' for these filters' if collection or kind or q else ' yet' }}</h3><p class="au-empty__desc">Queries from the search lab, the answer lab, the REST API and MCP tools appear here the moment they run.</p><div class="au-empty__actions"><a class="au-btn au-btn--secondary" href="{{ base }}/ui/search">Open the search lab</a></div></div></div>
   {% endif %}
 </div>

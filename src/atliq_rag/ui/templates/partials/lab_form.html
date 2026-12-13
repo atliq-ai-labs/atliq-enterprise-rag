@@ -1,7 +1,7 @@
 {# The query form of the search lab and the answer lab. `kind` is "search" or "answer". #}
 <section class="au-panel rag-lab-form" aria-labelledby="lab-form-title">
   <div class="au-panel__caption"><span class="au-panel__fig">Fig. 1.</span><span class="au-panel__title" id="lab-form-title">{{ 'Question' if kind == 'answer' else 'Query' }}</span></div>
-  <form data-lab="{{ kind }}" data-filters action="/ui/{{ kind }}/run" method="post" hx-post="/ui/{{ kind }}/run" hx-trigger="submit, keydown[ctrlKey&&key=='Enter'] from:#lab-query, keydown[metaKey&&key=='Enter'] from:#lab-query" hx-target="#results" hx-swap="innerHTML" hx-boost="false" novalidate>
+  <form data-lab="{{ kind }}" data-filters action="{{ base }}/ui/{{ kind }}/run" method="post" hx-post="{{ base }}/ui/{{ kind }}/run" hx-trigger="submit, keydown[ctrlKey&&key=='Enter'] from:#lab-query, keydown[metaKey&&key=='Enter'] from:#lab-query" hx-target="#results" hx-swap="innerHTML" hx-boost="false" novalidate>
     <div class="au-panel__body au-form">
       <div class="au-field">
         <label class="au-field__label" for="lab-pipeline">Pipeline</label>

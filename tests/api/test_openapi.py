@@ -58,11 +58,16 @@ def test_every_endpoint_is_in_the_document() -> None:
     for method, path in EXPECTED:
         assert method in document["paths"].get(path, {}), (method, path)
     # nothing else of the API is missing: every route that is not UI, static or documentation is documented
+    # (``/`` only redirects to the explorer)
     app = create_app(Settings())
     undocumented = []
     for route in app.routes:
         path = getattr(route, "path", "")
-        if path.startswith(("/ui", "/docs", "/redoc", "/openapi.json")) or not hasattr(route, "methods"):
+        if (
+            path == "/"
+            or path.startswith(("/ui", "/docs", "/redoc", "/openapi.json"))
+            or not hasattr(route, "methods")
+        ):
             continue
         for method in route.methods - {"HEAD", "OPTIONS"}:
             if method.lower() not in document["paths"].get(path, {}):

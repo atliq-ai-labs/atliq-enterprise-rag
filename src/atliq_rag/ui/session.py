@@ -19,6 +19,8 @@ from fastapi import Depends, Request
 
 from atliq_rag.config import Settings
 from atliq_rag.core.errors import Forbidden
+from atliq_rag.core.platform import COOKIE as PLATFORM_COOKIE
+from atliq_rag.core.platform import verify_cookie as verify_platform_cookie
 
 __all__ = [
     "COOKIE",
@@ -29,6 +31,7 @@ __all__ = [
     "current_session",
     "issue_cookie",
     "read_cookie",
+    "read_platform_cookie",
 ]
 
 COOKIE = "atliq_rag_session"
@@ -44,6 +47,8 @@ class Session:
     user: str
     expires: int
     csrf: str
+    #: the session came from the platform's shared sign-in, not from this service's own login
+    platform: bool = False
 
 
 def _sign(key: bytes, payload: str) -> str:
@@ -86,9 +91,23 @@ def check_credentials(settings: Settings, user: str, password: str) -> bool:
     return ok_user and ok_password
 
 
+def read_platform_cookie(settings: Settings, cookie: str | None) -> Session | None:
+    """The session of a valid platform cookie (``None`` when the platform is not configured or the cookie is bad)."""
+    principal = verify_platform_cookie(settings, cookie)
+    if principal is None or not cookie:
+        return None
+    return Session(
+        user=principal.id,
+        expires=int(time.time()) + LIFETIME_SECONDS,
+        csrf=_csrf(settings.session_key, cookie),
+        platform=True,
+    )
+
+
 def current_session(request: Request) -> Session:
     settings: Settings = request.app.state.settings
-    session = read_cookie(settings, request.cookies.get(COOKIE))
+    own = None if settings.platform_login_url else read_cookie(settings, request.cookies.get(COOKIE))
+    session = own or read_platform_cookie(settings, request.cookies.get(PLATFORM_COOKIE))
     if session is None:
         raise LoginRequired()
     request.state.ui_session = session

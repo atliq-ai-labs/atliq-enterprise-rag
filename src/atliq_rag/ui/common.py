@@ -3,19 +3,38 @@
 from __future__ import annotations
 
 from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from atliq_rag.config import Settings
 from atliq_rag.core.auth import UI_KEY, ApiKey
 from atliq_rag.core.errors import ApiError, collection_not_found
+from atliq_rag.core.platform import COOKIE as PLATFORM_COOKIE
 from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow
 from atliq_rag.state import AppState
 from atliq_rag.ui.render import page, toast_header
-from atliq_rag.ui.session import LoginRequired, csrf_protect
+from atliq_rag.ui.session import (
+    COOKIE,
+    LoginRequired,
+    csrf_protect,
+    read_cookie,
+    read_platform_cookie,
+)
 
-__all__ = ["Protected", "State", "key", "load_pipeline", "login_redirect", "ui_error", "wants_fragment"]
+__all__ = [
+    "Protected",
+    "State",
+    "key",
+    "load_pipeline",
+    "login_redirect",
+    "platform_login_target",
+    "signed_in",
+    "ui_error",
+    "wants_fragment",
+]
 
 
 def _state(request: Request) -> AppState:
@@ -45,13 +64,35 @@ async def load_pipeline(state: AppState, ref: str) -> CollectionRow:
     return row
 
 
+def signed_in(request: Request) -> bool:
+    """The request carries a valid explorer session or, when the platform is configured, a platform session."""
+    settings: Settings = request.app.state.settings
+    # behind the platform the one sign-in lives there: this service's own cookie is not honoured
+    own = None if settings.platform_login_url else read_cookie(settings, request.cookies.get(COOKIE))
+    return own is not None or read_platform_cookie(settings, request.cookies.get(PLATFORM_COOKIE)) is not None
+
+
+def platform_login_target(settings: Settings, next_path: str | None = None) -> str:
+    """The platform's sign-in address; ``next_path`` is the prefixed path to come back to (same origin only)."""
+    target = settings.platform_login_url
+    if next_path:
+        target += ("&" if "?" in target else "?") + "next=" + quote(next_path, safe="/")
+    return target
+
+
 def login_redirect(request: Request, exc: LoginRequired) -> Response:
-    target = "/ui/login"
+    settings: Settings = request.app.state.settings
     fragment_request = (
         request.headers.get("hx-request") == "true" and request.headers.get("hx-boosted") != "true"
     )
-    if request.method == "GET" and request.url.path != "/ui" and not fragment_request:
-        target += "?next=" + request.url.path.replace("&", "")
+    comes_back = request.method == "GET" and request.url.path != "/ui" and not fragment_request
+    if settings.platform_login_url:
+        here = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        target = platform_login_target(settings, settings.url(here) if comes_back else None)
+    else:
+        target = settings.url("/ui/login")
+        if comes_back:
+            target += "?next=" + quote(request.url.path, safe="/")
     if request.headers.get("hx-request") == "true":
         return Response(status_code=401, headers={"HX-Redirect": target})
     return RedirectResponse(target, status_code=303)

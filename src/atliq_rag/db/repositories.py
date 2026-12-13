@@ -485,12 +485,15 @@ async def list_query_log(
     collection_id: str | None = None,
     kind: str | None = None,
     before_id: int | None = None,
+    text_contains: str | None = None,
 ) -> list[QueryLogRow]:
     stmt = select(QueryLogRow)
     if collection_id:
         stmt = stmt.where(QueryLogRow.collection_id == collection_id)
     if kind:
         stmt = stmt.where(QueryLogRow.kind == kind)
+    if text_contains:
+        stmt = stmt.where(QueryLogRow.query.icontains(text_contains, autoescape=True))
     if before_id is not None:
         stmt = stmt.where(QueryLogRow.id < before_id)
     return list((await session.execute(stmt.order_by(QueryLogRow.id.desc()).limit(limit + 1))).scalars())

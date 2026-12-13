@@ -16,6 +16,8 @@ __all__ = [
     "UnsupportedMediaType",
     "ValidationFailed",
     "collection_not_found",
+    "failure_text",
+    "plain_error",
 ]
 
 
@@ -110,6 +112,29 @@ class LlmUnavailable(ApiError):
 class ServiceUnavailable(ApiError):
     status = 503
     code = "SERVICE_UNAVAILABLE"
+
+
+MISSING_COMPONENT = (
+    "A component this step needs is not available in this installation. Details are in the service log."
+)
+
+
+def plain_error(text: str | None) -> str | None:
+    """A stored failure reason as people see it in the API and the explorer.
+
+    The service is a finished image, so a reason that tells the reader to install a package is no use to them. It is
+    replaced by a plain sentence, also for reasons stored before the service learned to avoid them.
+    """
+    if text and "pip install" in text:
+        return MISSING_COMPONENT
+    return text
+
+
+def failure_text(exc: BaseException) -> str:
+    """The reason a document, job or query failed, to be stored and shown (the caller logs the original first)."""
+    if isinstance(exc, ImportError):
+        return MISSING_COMPONENT
+    return plain_error(f"{type(exc).__name__}: {exc}") or ""
 
 
 def collection_not_found(ref: str) -> NotFound:

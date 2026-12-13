@@ -12,7 +12,8 @@ reference, so that you can plan around them.
    with the SDK if you need to.
 5. **No document versioning or validity dates.** Re-ingesting a changed file replaces the previous version.
 6. **Light parsing by default.** There is no OCR and no table-structure recognition unless the `docling` extra is
-   installed. Tables in PDFs come out as running text.
+   installed, which the standard image does not do (`PARSER=docling` then uses the light parser). Tables in PDFs come
+   out as running text.
 7. **Two connectors.** Folder and crawl, plus uploads. Other sources are ingested through the SDK (custom source
    connectors) or the upload API.
 8. **Customization runs in the client.** Custom stages, connectors and hooks run in your application or in an exported

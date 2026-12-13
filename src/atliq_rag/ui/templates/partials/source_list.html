@@ -19,8 +19,8 @@
           <td>{{ s.metadata_rules | length }} rule{{ '' if s.metadata_rules | length == 1 else 's' }}{% if s.metadata_defaults %}<div class="au-mt-1">{{ meta_chips(s.metadata_defaults, 3) }}</div>{% endif %}</td>
           <td class="rag-muted" title="{{ s.last_sync_at | stamp }}">{{ s.last_sync_at | ago }}</td>
           <td><div class="au-table__actions">
-            <button type="button" class="au-btn au-btn--secondary au-btn--sm" hx-post="/ui/pipelines/{{ row.id }}/sources/{{ s.id }}/sync" hx-target="#tabpanel" hx-swap="innerHTML" hx-boost="false">Sync</button>
-            <button type="button" class="au-btn au-btn--ghost au-btn--sm" hx-delete="/ui/pipelines/{{ row.id }}/sources/{{ s.id }}" hx-target="#source-list" hx-swap="outerHTML" hx-boost="false" hx-confirm="The source {{ s.name }} is removed. Its documents stay in the pipeline." data-confirm-title="Delete this source?" data-confirm-action="Delete source">Delete</button>
+            <button type="button" class="au-btn au-btn--secondary au-btn--sm" hx-post="{{ base }}/ui/pipelines/{{ row.id }}/sources/{{ s.id }}/sync" hx-target="#tabpanel" hx-swap="innerHTML" hx-boost="false">Sync</button>
+            <button type="button" class="au-btn au-btn--ghost au-btn--sm" hx-delete="{{ base }}/ui/pipelines/{{ row.id }}/sources/{{ s.id }}" hx-target="#source-list" hx-swap="outerHTML" hx-boost="false" hx-confirm="The source {{ s.name }} is removed. Its documents stay in the pipeline." data-confirm-title="Delete this source?" data-confirm-action="Delete source">Delete</button>
           </div></td>
         </tr>
         {% endfor %}
@@ -33,7 +33,7 @@
 
   <dialog class="au-modal" id="new-source" aria-labelledby="new-source-title"{% if open_form %} data-reopen{% endif %}>
     <div class="au-modal__dialog au-modal__dialog--lg">
-      <form hx-post="/ui/pipelines/{{ row.id }}/sources" hx-target="#source-list" hx-swap="outerHTML" hx-boost="false" novalidate>
+      <form hx-post="{{ base }}/ui/pipelines/{{ row.id }}/sources" hx-target="#source-list" hx-swap="outerHTML" hx-boost="false" novalidate>
         <div class="au-modal__header"><div class="au-modal__titles"><span class="au-modal__eyebrow">New source</span><h2 class="au-modal__title" id="new-source-title">Add a source</h2></div><button type="button" class="au-btn au-btn--ghost au-btn--icon au-btn--sm au-modal__close" aria-label="Close" data-dialog-close><span class="au-ic au-ic--cross" aria-hidden="true"></span></button></div>
         <div class="au-modal__body au-form">
           {% if errors.get('form') %}<div class="au-banner au-banner--hatch" role="alert"><div class="au-banner__body"><span class="au-banner__title">{{ errors.form }}</span></div></div>{% endif %}
@@ -91,7 +91,7 @@
             <div class="rag-rule-test au-mt-4">
               <div class="rag-filter-add" style="grid-template-columns:minmax(0,1fr) auto">
                 <input class="au-input au-input--sm au-input--mono" name="sample" aria-label="A sample path to test the rules on" placeholder="Test a path, e.g. policies/hr/leave.pdf" autocomplete="off">
-                <button type="button" class="au-btn au-btn--secondary au-btn--sm" data-rule-test hx-post="/ui/pipelines/{{ row.id }}/sources/test-rule" hx-include="closest .rag-rule-test" hx-target="#rule-result" hx-swap="innerHTML" hx-boost="false">Test the rules</button>
+                <button type="button" class="au-btn au-btn--secondary au-btn--sm" data-rule-test hx-post="{{ base }}/ui/pipelines/{{ row.id }}/sources/test-rule" hx-include="closest .rag-rule-test" hx-target="#rule-result" hx-swap="innerHTML" hx-boost="false">Test the rules</button>
               </div>
               <div id="rule-result" class="rag-rule-result au-mt-2" aria-live="polite"><span class="rag-muted">The metadata the rules would set appears here.</span></div>
             </div>

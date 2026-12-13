@@ -53,6 +53,9 @@ body.au-body { margin: 0; min-block-size: 100vh; background: var(--au-bg); color
 .rag-tabpanel { padding-top: var(--au-space-5); min-block-size: 280px; }
 .rag-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .rag-toolbar .au-search { flex: 1 1 220px; max-inline-size: 360px; }
+/* The query text filter takes the room that is left, so a long text from a link shows in full. */
+.rag-toolbar .au-field--inline:has(#q-text) { flex: 1 1 320px; max-inline-size: 560px; min-inline-size: 0; }
+.rag-toolbar #q-text { inline-size: 100%; min-inline-size: 0; }
 
 /* ---------- Documents ---------- */
 .rag-doc-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -184,3 +187,27 @@ dialog.au-modal .au-modal__dialog { max-inline-size: 100%; }
 
 /* ---------- Login ---------- */
 .rag-login__footer { gap: 12px; padding-block-start: 16px; }
+
+/* ---------- Product switcher (shown when the explorer runs inside the platform) ---------- */
+.rag-switcher { display: inline-flex; }
+.rag-switcher__summary {
+  display: inline-flex; align-items: center; gap: 8px; min-block-size: var(--au-control-h-sm);
+  font-family: var(--au-font-mono); font-size: var(--au-fs-label); letter-spacing: var(--au-ls-label); text-transform: uppercase;
+  color: var(--au-fg-3); padding-inline: 10px 6px; border-inline-start: 1px solid var(--au-line-strong); line-height: 1;
+}
+.rag-switcher__summary::after {
+  content: ""; inline-size: 6px; block-size: 6px; margin-block-start: -3px;
+  border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; transform: rotate(45deg);
+}
+.rag-switcher__summary:hover, .rag-switcher[open] .rag-switcher__summary { color: var(--au-fg); }
+.rag-switcher__summary:focus-visible { outline: 2px solid var(--au-fg); outline-offset: 2px; }
+.rag-switcher .au-menu { inset-inline-start: 0; inset-inline-end: auto; min-inline-size: 220px; }
+.rag-switcher .au-menu__item[aria-current="page"]::before {
+  content: ""; inline-size: 11px; block-size: 11px; background: currentColor; clip-path: var(--au-g-check); flex: none;
+}
+/* Small screens: the mark stays (it links home) and the product name takes the place of the wordmark, as in AgentBuilder. */
+@media (max-width: 640px) {
+  .rag-switcher + .au-topbar__nav { margin-inline-start: 0; }
+  .au-topbar__brand .au-topbar__wordmark { display: none; }
+  .rag-switcher .au-menu { position: fixed; inset-inline: var(--au-gutter); inset-block-start: var(--au-topbar-h); max-inline-size: none; }
+}

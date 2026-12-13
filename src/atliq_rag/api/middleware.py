@@ -6,6 +6,7 @@ import logging
 import re
 import time
 from typing import Any
+from urllib.parse import urlsplit
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -14,7 +15,7 @@ from atliq_rag.core.ids import new_request_id
 from atliq_rag.telemetry.logging import request_state
 from atliq_rag.telemetry.tracing import attached_trace_context
 
-__all__ = ["RequestContextMiddleware"]
+__all__ = ["BasePathMiddleware", "RequestContextMiddleware"]
 
 log = logging.getLogger("atliq_rag.request")
 _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -69,3 +70,38 @@ class RequestContextMiddleware:
                 },
             )
             request_state.reset(token)
+
+
+class BasePathMiddleware:
+    """Serves a service that sits behind a gateway which strips ``base_path`` (``/rag``) from the paths it forwards.
+
+    Routing is unchanged (paths arrive without the prefix). What the framework builds on its own is corrected here:
+    the trailing-slash redirect answers with an absolute URL of this host and no prefix, which would lead out of the
+    service, so it becomes a path under ``base_path``. Every other address the service emits is made with
+    ``Settings.url``."""
+
+    def __init__(self, app: ASGIApp, base_path: str) -> None:
+        self.app = app
+        self.base_path = base_path
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request_headers = Headers(scope=scope)
+        hosts = {request_headers.get("host", ""), request_headers.get("x-forwarded-host", "")} - {""}
+
+        async def send_with_prefix(message: Message) -> None:
+            if message["type"] == "http.response.start" and 300 <= int(message["status"]) < 400:
+                headers = MutableHeaders(scope=message)
+                location = headers.get("location", "")
+                parts = urlsplit(location)
+                if parts.scheme in ("http", "https") and parts.netloc in hosts:
+                    path = parts.path or "/"
+                    if path != self.base_path and not path.startswith(self.base_path + "/"):
+                        headers["location"] = (
+                            self.base_path + path + (f"?{parts.query}" if parts.query else "")
+                        )
+            await send(message)
+
+        await self.app(scope, receive, send_with_prefix)

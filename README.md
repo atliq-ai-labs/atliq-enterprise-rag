@@ -34,7 +34,8 @@ make up                      # PostgreSQL with pgvector, migrations, the service
      -d '{"query": "How many days of annual leave do employees get?", "top_k": 3}'
    ```
 
-3. **Open the explorer** at <http://localhost:8701/ui> (user `admin`, password `admin`; change them in `.env`): browse the
+3. **Open the explorer** at <http://localhost:8701/ui> (the bare address <http://localhost:8701> redirects there; user
+   `admin`, password `admin`; change them in `.env`): browse the
    pipeline, try the Search lab and the Answer lab, or press `Ctrl K`.
 
 The development keys in `config/keys.example.yaml` are `rag-admin-key-0001` (admin), `rag-ingest-key-0002` (editor of
@@ -75,10 +76,11 @@ Set these in `.env` (see [`.env.example`](.env.example)); the full table is in [
 | `CRAWL_ALLOW_HOSTS` | empty | Internal hosts, addresses or CIDR ranges that crawl sources may reach (public hosts need no entry) |
 | `UI_USER`, `UI_PASSWORD` | `admin`, `admin` | The explorer account |
 | `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | A 384-dimensional fastembed model; `hash` is an offline stand-in for tests and local development |
-| `PARSER` | `light` | `light` or `docling` |
+| `PARSER` | `light` | `light` or `docling` (Docling is optional and not in the standard image; without it the light parser is used) |
 | `LLM_MODE`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | `stub`, empty | `stub` answers from the first excerpt; `live` calls an OpenAI-compatible endpoint |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | Enables span export |
 | `MAX_UPLOAD_MB`, `INGEST_CONCURRENCY`, `LOG_LEVEL` | `25`, `1`, `info` | Limits and logging |
+| `BASE_PATH`, `PLATFORM_URL`, `PLATFORM_LOGIN_URL`, `PLATFORM_SESSION_KEY` | empty | Run inside the Atliq AI platform: a path prefix, the switcher, the shared sign-in (see [docs/operations.md](docs/operations.md#inside-the-platform)) |
 
 ## Documentation
 

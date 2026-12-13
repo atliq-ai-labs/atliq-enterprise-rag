@@ -12,7 +12,7 @@ from sqlalchemy import select
 from atliq_rag.api import sources as api_sources
 from atliq_rag.api.schemas import SourceCreate
 from atliq_rag.core.auth import UI_KEY
-from atliq_rag.core.errors import ApiError, NotFound, ValidationFailed
+from atliq_rag.core.errors import ApiError, NotFound, ValidationFailed, plain_error
 from atliq_rag.core.pagination import decode_cursor, encode_cursor
 from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow, DocumentRow
@@ -410,7 +410,10 @@ async def sync_source(request: Request, state: State, ref: str, source: str) -> 
     return fragment(
         request,
         "partials/tab_jobs.html",
-        headers={**toast_header("Sync queued."), "HX-Push-Url": f"/ui/pipelines/{row.id}?tab=jobs"},
+        headers={
+            **toast_header("Sync queued."),
+            "HX-Push-Url": request.app.state.settings.url(f"/ui/pipelines/{row.id}?tab=jobs"),
+        },
         **{**context, **await jobs_context(state, row)},
     )
 
@@ -455,7 +458,7 @@ async def summary(state: State, ref: str, docs: str = "") -> Response:
             "sources": len(sources),
             "jobs_total": sum(jobs.values()),
             "jobs_active": jobs.get("queued", 0) + jobs.get("running", 0),
-            "document_status": {d.id: {"status": d.status, "error": d.error} for d in found},
+            "document_status": {d.id: {"status": d.status, "error": plain_error(d.error)} for d in found},
         },
         headers={"Cache-Control": "no-store"},
     )

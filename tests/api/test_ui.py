@@ -62,6 +62,21 @@ async def ui(api: Api) -> AsyncIterator[Ui]:
         await browser.http.aclose()
 
 
+async def test_the_service_address_leads_to_the_explorer(api: Api) -> None:
+    """Opening the bare address in a browser lands on the sign-in page, not on a JSON error."""
+    transport = httpx.ASGITransport(app=api.app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test", timeout=30) as http:
+        root = await http.get("/")
+        assert root.status_code == 303 and root.headers["location"] == "/ui"
+        landed = await http.get("/", follow_redirects=True)
+        assert landed.status_code == 200 and "Sign in" in landed.text
+        # the API is untouched: unknown API paths still answer with the JSON error
+        missing = await http.get("/v1/nothing-here")
+        assert missing.status_code in (401, 404) and missing.headers["content-type"].startswith(
+            "application/json"
+        )
+
+
 def toast_of(response: httpx.Response) -> dict[str, Any]:
     return dict(json.loads(response.headers["hx-trigger"])["toast"])
 

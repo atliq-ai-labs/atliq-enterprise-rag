@@ -18,7 +18,7 @@
     <div class="au-section__head"><span class="au-section__num">01</span><h2 class="au-section__title" id="all-pipelines">All pipelines</h2><span class="au-section__aside">{{ items | length }} total</span></div>
     <div class="au-list au-list--panel">
       {% for item in items %}
-      <a class="au-list-row" href="/ui/pipelines/{{ item.row.id }}">
+      <a class="au-list-row" href="{{ base }}/ui/pipelines/{{ item.row.id }}">
         <span class="au-list-row__lead">{{ '%02d' | format(loop.index) }}</span>
         <span class="au-list-row__main"><span class="au-list-row__title">{{ item.row.name }}</span><span class="au-list-row__desc">{{ item.row.description or 'No description.' }}</span></span>
         <span class="rag-pipeline-meta"><span><b>{{ item.documents | number }}</b> docs</span><span><b>{{ item.chunks | number }}</b> chunks</span></span>
@@ -33,7 +33,7 @@
       <span class="au-empty__eyebrow">Pipelines</span>
       <h2 class="au-empty__title">No pipelines yet</h2>
       <p class="au-empty__desc">Create a pipeline, then upload documents or point a source at a folder or a site. Within a minute you can search them and ask questions that cite their sources.</p>
-      <div class="au-empty__actions"><button type="button" class="au-btn au-btn--primary au-btn--arrow" data-dialog-open="new-pipeline">Create a pipeline</button><a class="au-btn au-btn--ghost" href="/ui/about/overview">Read the overview</a></div>
+      <div class="au-empty__actions"><button type="button" class="au-btn au-btn--primary au-btn--arrow" data-dialog-open="new-pipeline">Create a pipeline</button><a class="au-btn au-btn--ghost" href="{{ base }}/ui/about/overview">Read the overview</a></div>
     </div>
     <div class="au-empty__art"><canvas data-au-halftone data-variant="field" data-cell="8" data-seed="12" aria-hidden="true"></canvas></div>
   </div>

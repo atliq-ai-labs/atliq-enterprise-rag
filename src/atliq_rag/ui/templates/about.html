@@ -3,14 +3,14 @@
 {% block content %}
 <div class="au-container au-page">
   {% call page_header("06 — About", "About", "this installation and its documentation.", "The version in use, the models behind it, and the product documentation. Known limitations are part of the product as released: read them before you build on it.") %}
-    <a class="au-btn au-btn--secondary" href="/docs" target="_blank" rel="noopener">API reference</a>
-    <a class="au-btn au-btn--primary au-btn--arrow" href="/ui/about/known-limitations">Known limitations</a>
+    <a class="au-btn au-btn--secondary" href="{{ base }}/docs" target="_blank" rel="noopener">API reference</a>
+    <a class="au-btn au-btn--primary au-btn--arrow" href="{{ base }}/ui/about/known-limitations">Known limitations</a>
   {% endcall %}
 
   <div class="au-stat-grid rag-stats">
     <div class="au-stat"><span class="au-stat__label">Version</span><span class="au-stat__value au-stat__value--mono">{{ info.version }}</span><span class="au-stat__note">semantic versioning</span></div>
     <div class="au-stat"><span class="au-stat__label">Embedding model</span><span class="au-stat__value au-stat__value--mono" style="font-size:15px;overflow-wrap:anywhere">{{ info.embedding_model }}</span><span class="au-stat__note">384 dimensions</span></div>
-    <div class="au-stat"><span class="au-stat__label">Parser</span><span class="au-stat__value au-stat__value--mono">{{ info.parser }}</span><span class="au-stat__note">{{ 'layout and table aware' if info.parser == 'docling' else 'light: no OCR' }}</span></div>
+    <div class="au-stat"><span class="au-stat__label">Parser</span><span class="au-stat__value au-stat__value--mono">{{ info.parser }}</span><span class="au-stat__note">{{ 'layout and table aware' if info.parser == 'docling' else ('light: no OCR · docling is not part of this image' if info.parser_fallback else 'light: no OCR') }}</span></div>
     <div class="au-stat"><span class="au-stat__label">Language model</span><span class="au-stat__value au-stat__value--mono">{{ info.llm_mode }}</span><span class="au-stat__note">{{ info.llm_model }} · telemetry {{ info.telemetry }}</span></div>
   </div>
 
@@ -19,7 +19,7 @@
     <nav class="rag-toc" aria-label="Documentation">
       <span class="rag-toc__label">Documentation</span>
       {% for d in docs %}
-      <a href="/ui/about/{{ d.slug }}"{% if current and d.slug == current.slug %} aria-current="page"{% endif %}>{{ d.title }}</a>
+      <a href="{{ base }}/ui/about/{{ d.slug }}"{% if current and d.slug == current.slug %} aria-current="page"{% endif %}>{{ d.title }}</a>
       {% if current and d.slug == current.slug %}{% for level, text, slug in d.headings %}<a class="rag-toc__sub" href="#{{ slug }}" hx-boost="false">{{ text }}</a>{% endfor %}{% endif %}
       {% endfor %}
     </nav>

@@ -19,6 +19,7 @@ from atliq.rag.util import content_bytes
 from sqlalchemy import delete, select, update
 
 from atliq_rag.config import Settings
+from atliq_rag.core.errors import failure_text
 from atliq_rag.core.ids import new_id
 from atliq_rag.db import repositories as repo
 from atliq_rag.db.models import CollectionRow, DocumentRow, IngestJobRow, SourceRow
@@ -145,7 +146,7 @@ class IngestWorker:
             raise
         except Exception as exc:
             log.exception("job failed", extra={"job": job_id})
-            await self._finish(job_id, "failed", error=f"{type(exc).__name__}: {exc}"[:2000])
+            await self._finish(job_id, "failed", error=failure_text(exc)[:2000])
 
     async def _finish(self, job_id: str, status: str, *, error: str | None = None, **values: Any) -> None:
         async with self._db.session() as session:
@@ -216,7 +217,7 @@ class IngestWorker:
             raise
         except Exception as exc:
             log.warning("document failed", extra={"document": document.id, "error": str(exc)[:300]})
-            await self._fail_document(document.id, f"{type(exc).__name__}: {exc}")
+            await self._fail_document(document.id, failure_text(exc))
             return False
 
     async def _fail_document(self, document_id: str, error: str) -> None:
